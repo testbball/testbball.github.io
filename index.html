@@ -11706,10 +11706,7 @@
       { who: 'intv', cam: 'intv', txt: 'Hey there, ' + (career.first || 'rookie') + '! What do you have to say to the world now that you\u2019ve just been drafted?' },
       { ask: true, cam: 'intv' },
       { who: 'intv', cam: 'intv', txt: 'Awesome! Good luck on your career.' }], () => {
-        Object.values(dr.fr).forEach(f => drMode(f, 'down'));
-        const m = dr.me, S = m.seat, out = [S.x + Math.sin(S.h) * -0.75, S.z + Math.cos(S.h) * -0.75];   // (back to your seat, cap on, for the rest of the round)
-        m.sp = 2.0; m.path = [[5.5, -8.4], [2.5, -8.4], [2.5, out[1]], out, [S.x, S.z]]; m.fhEnd = S.h; m.onArr = () => { m.mode = 'stand'; drMode(m, 'down'); };
-        dr.k = dr.mine + 1; drClockGo(); });
+        dr.k = 30; drEnd(); });   // (you're drafted: the rest of the round isn't yours to sit through, straight on to your new team's facility)
   }
   function drRestGo() {                          // the rest of the round goes by on the board
     if (dr.k >= 30) { drEnd(); return; }
