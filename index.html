@@ -11287,18 +11287,18 @@
   window.__cf = cf; window.__cfStart = cfStart;
 
   // ===== Mission 12 "Draft Day": the 2026 UBA Draft. A hall of tables, Josh Gold at the podium, the first round's thirty picks: one of them is you =====
-  // (the real first round of 2026, team by team, in the league's own names; your pick takes the place of whoever went there, who stays in the league without a walk-up)
+  // (the real first round of 2026, team by team, in the league's own names, each pick under the team it ended up with after the draft-night trades; your pick takes the place of whoever went there, who stays in the league without a walk-up)
   const DR_PICKS = [
     ['WAS', 'AyJay Dibantsa', 'SF', 'Brighton Young'], ['UTA', 'Darrin Petersen', 'SG', 'Kansas'], ['MEM', 'Cameran Boozar', 'PF', 'Dude University'],
     ['CHI', 'Kaleb Willson', 'PF', 'North Carolina'], ['LAC', 'Keeton Waglar', 'SG', 'Illynoise'], ['BKN', 'Mikal Browne Jr.', 'PG', 'Louisville'],
     ['SAC', 'Darias Akuff Jr.', 'PG', 'Arkansas'], ['ATL', 'Kingstan Flemmings', 'PG', 'Houston'], ['DAL', 'Morrez Jonson Jr.', 'PF', 'Michygan'],
     ['MIL', 'Braydon Burris', 'SG', 'Arizona'], ['GSW', 'Yaxil Lendeberg', 'PF', 'Michygan'], ['OKC', 'Aday Marra', 'C', 'Michygan'],
-    ['MIA', 'Nait Amant', 'SF', 'Tennessee'], ['CHA', 'Hanes Steinbock', 'PF', 'Washington'], ['CHI', 'Daylin Swaine', 'SG', 'Texas'],
-    ['MEM', 'Bennet Sturtz', 'PG', 'Iowa'], ['OKC', 'Ebuca Okori', 'PG', 'Stanferd'], ['CHA', 'Cristian Andersen Jr.', 'PG', 'Texas Tech'],
-    ['TOR', 'Alan Graives', 'PF', 'Santa Clare'], ['SAS', 'Jaydon Quaintence', 'PF', 'Kentucky'], ['DET', 'Kareem Lopes', 'SF', 'NZ Breakerz'],
-    ['PHI', 'Lebaron Phylon Jr.', 'PG', 'Alabama'], ['ATL', 'Zubi Ejiofer', 'PF', 'St. Jon\u2019s'], ['NYK', 'Camron Karr', 'SG', 'Bayler'],
-    ['LAL', 'Serjio de Lareya', 'PG', 'Valenzia (ESP)'], ['DEN', 'Taris Reid Jr.', 'C', 'UKonn'], ['BOS', 'Kris Senac Jr.', 'PF', 'Houston'],
-    ['MIN', 'Joshuah Jeffersen', 'PF', 'Iowa State'], ['CLE', 'Alec Karabin', 'SF', 'UKonn'], ['DAL', 'Koah Peet', 'PF', 'Arizona']
+    ['MIL', 'Nait Amant', 'SF', 'Tennessee'], ['CHA', 'Hanes Steinbock', 'PF', 'Washington'], ['CHI', 'Daylin Swaine', 'SG', 'Texas'],
+    ['OKC', 'Bennet Sturtz', 'PG', 'Iowa'], ['DET', 'Ebuca Okori', 'PG', 'Stanferd'], ['CHA', 'Cristian Andersen Jr.', 'PG', 'Texas Tech'],
+    ['TOR', 'Alan Graives', 'PF', 'Santa Clare'], ['SAS', 'Jaydon Quaintence', 'PF', 'Kentucky'], ['MEM', 'Kareem Lopes', 'SF', 'NZ Breakerz'],
+    ['PHI', 'Lebaron Phylon Jr.', 'PG', 'Alabama'], ['ATL', 'Zubi Ejiofer', 'PF', 'St. Jon\u2019s'], ['LAL', 'Camron Karr', 'SG', 'Bayler'],
+    ['DAL', 'Serjio de Lareya', 'PG', 'Valenzia (ESP)'], ['SAS', 'Taris Reid Jr.', 'C', 'UKonn'], ['BOS', 'Kris Senac Jr.', 'PF', 'Houston'],
+    ['BKN', 'Joshuah Jeffersen', 'PF', 'Iowa State'], ['SAC', 'Alec Karabin', 'SF', 'UKonn'], ['PHX', 'Koah Peet', 'PF', 'Arizona']
   ];
   const dr = { on: false };
   const DR_TX = [-10, -5, 0, 5, 10], DR_TZ = [-5.6, -1.0, 3.6, 8.2], DR_CR = 1.45, DR_ME_T = 2;   // the tables (yours: front row, middle), the chairs round each
