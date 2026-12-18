@@ -1629,8 +1629,11 @@
   .sgBoxTop small { padding: 5px 16px; background: #f07f24; color: #111; font: 900 11px "Arial Black", Arial, sans-serif; letter-spacing: .24em; transform: skewX(-10deg); }
   .sgBoxX { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border: 0; cursor: pointer; background: rgba(255,255,255,.1); color: #fff; font: italic 900 12px "Arial Black", Arial, sans-serif; transform: skewX(-10deg); }
   .sgBoxX:hover { background: #f07f24; color: #111; }
-  #sgBoxSlot { width: 100%; display: flex; justify-content: center; overflow: auto; }
-  #sgBoxSlot #box { max-height: none; }
+  #sgBoxSlot, #bxPopSlot { width: 100%; display: flex; justify-content: center; overflow: auto; }
+  #sgBoxSlot #box, #bxPopSlot #box { max-height: none; }
+  .sgBoxW.bxPop { position: fixed; z-index: 300; }
+  #bxPopSlot #box .bxT td:not(:first-child), #bxPopSlot #box .bxT th:not(:first-child) { padding-left: 4px; padding-right: 4px; font-size: 12px; }
+  #bxPopSlot #box .bxT td:first-child { width: 40%; } #bxPopSlot #box td i { width: 22px; } #bxPopSlot #box td u { margin-left: 5px; }
   #box tr.me td { background: color-mix(in srgb, #f07f24 18%, transparent) !important; } #box tr.me td:first-child { box-shadow: inset 4px 0 0 #f07f24; }
   #box td u.you { color: #111; background: #f07f24; padding: 1px 5px; }
   #box .bxT td, #box .bxT th { padding-left: 8px; padding-right: 8px; }
@@ -2056,6 +2059,7 @@
   <h2>PAUSED</h2>
   <p id="pzS"></p>
   <button id="pzResume" class="btn sm">RESUME</button>
+  <button id="pzBox" class="btn sm alt" style="display:none">BOX SCORE</button>
   <button id="pzRestart" class="btn sm alt">RESTART GAME</button>
   <button id="pzMenu" class="btn sm alt">BACK TO MENU</button>
 </div>
@@ -4208,10 +4212,21 @@
     if (mb.t > 3 && dh < 8.5) { shoot(); return; }       // nothing on: puts it up himself
     mb.think = rand(0.25, 0.5);
   }
+  // 5-on-5: nobody presses the ball up the floor. The defense gets back and picks up at half court, as it does for real;
+  // only in crunch time do they guard you (and everyone else) wherever you are.
+  const PICKUP = () => FULL_D / 2 - 0.9;
+  const fullPress = () => (arena.clutch || 0) > 0.45;
+  const backC = z => F.on && !fullPress() && z > FULL_D / 2 + 0.2;
   function botDefense(b, o, dt) {
     const L = ai.L, inp = b.inp;
     inp.mx = 0; inp.mz = 0; inp.shoot = false; inp.k = 1;
     if (game.phase !== 'live' || ball.owner !== o || ball.state !== 'held') return;
+    if (backC(o.z)) {                            // (bringing it up: he waits at the half court line, in front of you, and picks you up there)
+      ai.ox = o.x; ai.oz = o.z;
+      const tx = clamp(o.x * 0.75, -HALF_W + 1, HALF_W - 1), tz = PICKUP(), dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
+      if (d > 0.15) { inp.mx = dx / d; inp.mz = dz / d; inp.k = L.spd * Math.min(1, d / 0.6); }
+      ai.seen = false; return;
+    }
     // it reacts to where you were a moment ago, and stays between you and the hoop
     const k = Math.min(1, dt / L.lag);
     ai.ox += (o.x - ai.ox) * k; ai.oz += (o.z - ai.oz) * k;
@@ -4225,7 +4240,7 @@
       if (!ai.seen) { ai.seen = true; ai.jumped = false; ai.reactAt = rand(L.react[0], L.react[1]); ai.willJump = Math.random() < L.jumpP && Math.hypot(o.x - b.x, o.z - b.z) < 2.3; }
       if (ai.willJump && !ai.jumped && o.shot.s >= ai.reactAt) { ai.jumped = true; if (o.shot.phase !== 'fake') b.shotBuf = 0.15; }
     } else ai.seen = false;
-    if (game.liveT > 1 && canSteal(b, o) && Math.random() < dt * L.stealRate * 2 * clamp(AT(b, 'stl') * AT(o, 'tov'), 0.3, 1.8)) b.wantSteal = true;
+    if (game.liveT > 1 && !backC(o.z) && canSteal(b, o) && Math.random() < dt * L.stealRate * 2 * clamp(AT(b, 'stl') * AT(o, 'tov'), 0.3, 1.8)) b.wantSteal = true;
   }
 
   // ---------- 5-on-5 (league match): looks, teammates, passing, quarters ----------
@@ -4960,7 +4975,8 @@
         bi.mx = 0; bi.mz = 0;
         if (inb.t > 1.3 && ball.state === 'held') passTo(opp, inbTarget(opp, 1));
       } else if (offT === 1) steer(bi, opp, inb.sl ? inb.sl * 0.45 : -inb.side * 1.5, inb.sl ? inb.sz - 2.2 : FULL_D - 7, 1);   // comes back to receive it
-      else steer(bi, opp, me.x, me.z - 3.5, 0.9);                             // drops back on defense
+      else if (fullPress()) steer(bi, opp, me.x, me.z - 3.5, 0.9);              // drops back on defense (crunch time: right in front of the inbound)
+      else steer(bi, opp, clamp(me.x * 0.5, -HALF_W + 1, HALF_W - 1), PICKUP(), 0.9);   // back to half court to wait for it
     }
     // --- the CPU ball handler reads the floor: hit the open cutter, pass out of pressure, swing it now and then ---
     if (!HG && live && !freeze && !inb && offT === 1 && hasIt && !opp.shot && ai.mode === 'probe' && game.liveT > 1) {
@@ -5029,6 +5045,11 @@
         if (e === helper) { tx = hpx; tz = hpz; lx = h.x; lz = h.z; }
         else { const g = guardSpot(e.gx, e.gz, h.x, h.z); tx = g[0]; tz = g[1]; lx = m.x; lz = m.z; }
         top = 5;
+        if (!fullPress() && (inb || h.z > FULL_D / 2 + 0.2)) {   // (the ball's still in the backcourt: back in the half court, between their man and the hoop, waiting)
+          const lim = PICKUP() - 1.2 - (e.slot >= 3 ? 3.2 : e.slot >= 1 ? 1.6 : 0);
+          if (tz > lim) { tz = lim; tx = clamp(m.x * 0.7, -HALF_W + 0.8, HALF_W - 0.8); }
+          lx = h.x; lz = h.z;
+        }
       }
       tx = inb && e === inb.who && inb.sl ? inb.sl : clamp(tx, -HALF_W + 0.4, HALF_W - 0.4); tz = inb && e === inb.who ? (inb.sl ? inb.sz : OB_Z) : clamp(tz, 0.5, DEPTH - 0.3);
       if (F.lock && onOff !== undefined && e.slot === 0 && e === mateOf(0, 0) && !(inb && e === inb.who) && !pz.on) {   // MyCareer: a teammate has the ball, but you still move your own player
@@ -6196,7 +6217,11 @@
     $('pause').style.display = pz.on ? 'flex' : 'none';
     $('pzS').textContent = pz.by ? 'The other player paused the game.' : net.g5 ? 'The game is paused for both players.' : '';
     ['pzResume', 'pzRestart', 'pzMenu'].forEach(id => { $(id).disabled = !!pz.by; });
+    $('pzBox').style.display = pz.on && F.on && game.league ? '' : 'none';
+    if (!pz.on) bxPop(null);
   }
+  $('pzBox').addEventListener('click', ev => { ev.stopPropagation(); if (!(F.on && game.league)) return; const q = clamp(F.q, 1, 9), ck = Math.max(0, Math.ceil(F.clock));
+    bxPop(boxHtml(true), (q > 4 ? 'OT' + (q - 4) : QN[q] + ' QUARTER') + ' \u00b7 ' + Math.floor(ck / 60) + ':' + String(ck % 60).padStart(2, '0') + ' \u00b7 BOX SCORE'); });
   function pzSet(on, by) { pz.on = on; pz.by = on ? by : 0; for (const k in keys) keys[k] = false; if (!on) last = performance.now(); pzUi(); }
   function restartGame() {
     const tipAgain = end.on || F.on; if (end.on) endStop();
@@ -6503,22 +6528,40 @@
     $('over').style.background = ''; $('boxBtn').hidden = true; $('box').hidden = true; $('again').textContent = 'PLAY AGAIN'; $('menu').textContent = 'MENU';
     for (let tm = 0; tm < 2; tm++) [P[tm]].concat(F.x[tm]).forEach(c => { c.rig.g.visible = true; c.shot = null; c.stealTgt = null; c.jumpY = 0; });
   }
-  function boxHtml() {
+  function boxRows() {
+    return game.league.map((tm, k) => tm.starters.slice(0, 5).map(st => [st, true]).concat((tm.bench || []).filter(st => (F.pts || {})[k + st.n] || (F.box || {})[k + st.n]).map(st => [st, false]))
+      .map(([st, s5]) => { const key = k + st.n, b = (F.box || {})[key] || {}; return { st, s5, pts: (F.pts || {})[key] || 0, reb: b.reb || 0, stl: b.stl || 0, blk: b.blk || 0, tov: b.tov || 0, fg: b.fg || 0, fga: Math.max(b.fga || 0, b.fg || 0), tp: b.tp || 0, tpa: Math.max(b.tpa || 0, b.tp || 0),
+        me: !!(st.me || (F.lock && k === 0 && window.__sgOn && st.n === ((career.first || '') + ' ' + (career.last || '')).trim())) }; }));   // (MyCareer: your line is marked)
+  }
+  function boxHtml(live) { return boxRender(game.league, boxRows(), game.score, live); }
+  // both teams' cards: tms the two teams, R their rows ({ st: { n, pos }, s5, pts, reb, stl, blk, tov, fg, fga, tp, tpa, me }), score the final
+  function boxRender(tms, R, score, live) {
     const safe = s => String(s).replace(/[<>&]/g, '');
-    return game.league.map((tm, k) => {
-      const rows = tm.starters.slice(0, 5).map(st => [st, true]).concat((tm.bench || []).filter(st => (F.pts || {})[k + st.n] || (F.box || {})[k + st.n]).map(st => [st, false]))
-        .map(([st, s5]) => { const key = k + st.n, b = (F.box || {})[key] || {}; return { st, s5, pts: (F.pts || {})[key] || 0, reb: b.reb || 0, stl: b.stl || 0, blk: b.blk || 0, tov: b.tov || 0, fg: b.fg || 0, fga: Math.max(b.fga || 0, b.fg || 0), tp: b.tp || 0, tpa: Math.max(b.tpa || 0, b.tp || 0) }; })
-        .sort((a, b) => b.pts - a.pts || b.reb - a.reb || b.s5 - a.s5);
+    return tms.map((tm, k) => {
+      const rows = (R[k] || []).slice().sort((a, b) => b.pts - a.pts || b.reb - a.reb || b.s5 - a.s5);
       const top = rows.length ? rows[0].pts : 0, sum = f => rows.reduce((n, r) => n + r[f], 0);
-      const c2 = hex(tm.color2, '#8a8f98'), won = game.score[k] > game.score[1 - k];
-      const isMe = st => !!(st.me || (F.lock && k === 0 && window.__sgOn && st.n === ((career.first || '') + ' ' + (career.last || '')).trim()));   // (MyCareer: your line is marked)
+      const c2 = hex(tm.color2, '#8a8f98'), won = score[k] > score[1 - k];
       return '<div class="bxT' + (won ? ' won' : '') + '" style="--c:' + teamAcc(tm) + ';--c1:' + hex(tm.color, '#f07f24') + ';--c2:' + c2 + '">'
-        + '<div class="bxH"><div class="bxL">' + (tm.svg || logoSVG(tm)) + '</div><div class="bxN"><small>' + safe(tm.abbr) + (won ? ' &middot; WIN' : game.score[k] === game.score[1 - k] ? ' &middot; TIE' : ' &middot; LOSS') + '</small><b>' + safe(tm.team) + '</b></div><div class="bxS">' + game.score[k] + '</div><i class="bxW">' + safe(tm.abbr) + '</i></div>'
+        + '<div class="bxH"><div class="bxL">' + (tm.svg || logoSVG(tm)) + '</div><div class="bxN"><small>' + safe(tm.abbr) + (score[k] === score[1 - k] ? (live ? ' &middot; TIED' : ' &middot; TIE') : won ? (live ? ' &middot; LEADS' : ' &middot; WIN') : (live ? ' &middot; TRAILS' : ' &middot; LOSS')) + '</small><b>' + safe(tm.team) + '</b></div><div class="bxS">' + score[k] + '</div><i class="bxW">' + safe(tm.abbr) + '</i></div>'
         + '<table><tr><th>PLAYER</th><th>PTS</th><th>REB</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>3PT</th></tr>'
-        + rows.map(r => '<tr class="' + (top > 0 && r.pts === top ? 'hi' : '') + (isMe(r.st) ? ' me' : '') + '"><td><i>' + safe(r.st.pos || '') + '</i>' + safe(r.st.n) + (isMe(r.st) ? '<u class="you">YOU</u>' : r.s5 ? '' : '<u>BENCH</u>') + '</td><td><b>' + r.pts + '</b></td><td>' + r.reb + '</td><td>' + r.stl + '</td><td>' + r.blk + '</td><td>' + r.tov + '</td><td>' + r.fg + '-' + r.fga + '</td><td>' + r.tp + '-' + r.tpa + '</td></tr>').join('')
-        + '<tr class="tot"><td>TOTAL</td><td><b>' + game.score[k] + '</b></td><td>' + sum('reb') + '</td><td>' + sum('stl') + '</td><td>' + sum('blk') + '</td><td>' + sum('tov') + '</td><td>' + sum('fg') + '-' + sum('fga') + '</td><td>' + sum('tp') + '-' + sum('tpa') + '</td></tr></table></div>';
+        + rows.map(r => '<tr class="' + (top > 0 && r.pts === top ? 'hi' : '') + (r.me ? ' me' : '') + '"><td><i>' + safe(r.st.pos || '') + '</i>' + safe(r.st.n) + (r.me ? '<u class="you">YOU</u>' : r.s5 ? '' : '<u>BENCH</u>') + '</td><td><b>' + r.pts + '</b></td><td>' + r.reb + '</td><td>' + r.stl + '</td><td>' + r.blk + '</td><td>' + r.tov + '</td><td>' + r.fg + '-' + r.fga + '</td><td>' + r.tp + '-' + r.tpa + '</td></tr>').join('')
+        + '<tr class="tot"><td>TOTAL</td><td><b>' + score[k] + '</b></td><td>' + sum('reb') + '</td><td>' + sum('stl') + '</td><td>' + sum('blk') + '</td><td>' + sum('tov') + '</td><td>' + sum('fg') + '-' + sum('fga') + '</td><td>' + sum('tp') + '-' + sum('tpa') + '</td></tr></table></div>';
     }).join('');
-  }  function endMenu() {                          // dim the scene a little and put the options up; the celebration carries on behind
+  }
+  // the box score over everything (the pause menu, a past game on the schedule): it borrows the Play Now panel and gives it back
+  const bxPopEl = (() => { const w = document.createElement('div'); w.className = 'sgBoxW bxPop'; w.id = 'bxPop'; w.hidden = true;
+    w.innerHTML = '<div class="sgBoxIn"><div class="sgBoxTop"><small id="bxPopK"></small><button type="button" class="sgBoxX" id="bxPopX">CLOSE <kbd>ESC</kbd></button></div><div id="bxPopSlot"></div></div>';
+    document.body.appendChild(w); w.addEventListener('pointerdown', ev => ev.stopPropagation()); return w; })();
+  function bxPop(html, kick) {
+    const b = $('box');
+    if (html == null) { if (bxPopEl.hidden) return; bxPopEl.hidden = true; b.hidden = true; b.innerHTML = ''; $('boxBtn').after(b); return; }
+    if (typeof sgBoxShow === 'function') try { sgBoxShow(false); } catch (er) { /* (not open) */ }
+    $('bxPopK').textContent = kick || 'BOX SCORE'; b.innerHTML = html; $('bxPopSlot').appendChild(b); b.hidden = false; bxPopEl.hidden = false;
+    for (const k in keys) keys[k] = false;
+  }
+  $('bxPopX').addEventListener('click', ev => { ev.stopPropagation(); bxPop(null); });
+  addEventListener('keydown', ev => { if (bxPopEl.hidden) return; if (ev.code === 'Escape' || ev.code === 'KeyB') bxPop(null); ev.preventDefault(); ev.stopImmediatePropagation(); }, true);   // (while it's open, keys don't reach the game)
+  function endMenu() {                          // dim the scene a little and put the options up; the celebration carries on behind
     if (!end.on || end.menu) return;
     end.menu = true; $('intro').style.display = 'none'; $('score').style.display = 'none';
     showOver(); $('over').style.background = 'rgba(0,0,0,.48)';
@@ -9712,7 +9755,7 @@
   const UP_SHORT = { close: 'CLOSE SHOT', layup: 'LAYUP', dunk: 'DUNK', mid: 'MID RANGE', three: 'THREE PT', ft: 'FREE THROW', pass: 'PASSING', handle: 'BALL HANDLE', swb: 'SPEED W/ BALL',
     steal: 'STEAL', block: 'BLOCK', oreb: 'OFF REB', dreb: 'DEF REB', speed: 'SPEED', agility: 'AGILITY', vert: 'VERTICAL' };
   const UP_ORDER = [].concat(...UP_GRP.map(id => AT_CAT.find(c => c.id === id).a.map(a => a[0])));
-  const upCost = v => atCost(v) * 3 + (career.upN || 0);   // 3, 6 or 9 coins a tick (the higher it is, the more it costs), and 1 coin more for every upgrade bought before
+  const upCost = (v, k) => atCost(v) * 3 + 2 * (Math.round(N(career.upK && career.upK[k], 0)) || 0);   // 3, 6 or 9 coins a tick (the higher it is, the more it costs), and 2 coins more for every upgrade already bought on that same attribute
   const up = { sel: 'close' };
   function upNow() { const K = career.k; if (!K.now) K.now = cpNow(); return K.now; }
   function upOvr() { const A = career.attr, n = upNow(); let t = 0; for (const k in n) for (let x = A.min[k]; x < n[k]; x++) t += atCost(x); return Math.min(atOvr(t), career.k.peak || 99); }
@@ -9750,7 +9793,7 @@
     const ov = upOvr(), pk = K.peak || 99, C2 = 2 * Math.PI * 50;
     $('upOvrN').textContent = ov; $('upOvrMax').textContent = ov >= pk ? pk + ' MAX' : '/ ' + pk + ' PEAK';
     $('upRing').style.strokeDasharray = (C2 * ov / 99).toFixed(1) + ' ' + C2.toFixed(1); $('upRingPk').style.strokeDasharray = (C2 * pk / 99).toFixed(1) + ' ' + C2.toFixed(1);
-    const k = up.sel, C = AT_CAT.find(c => c.a.some(a => a[0] === k)), v = n[k], mx = A.v[k], cost = upCost(v);
+    const k = up.sel, C = AT_CAT.find(c => c.a.some(a => a[0] === k)), v = n[k], mx = A.v[k], cost = upCost(v, k);
     $('upSel').style.setProperty('--c', C.c); $('upSelCat').textContent = C.n; $('upSelN').textContent = AT_NAME[k];
     $('upSelV').textContent = v >= mx ? v + ' \u00b7 MAXED (YOUR PEAK)' : v + ' \u2192 ' + (v + 1) + ' \u00b7 PEAK ' + mx;
     const b = $('upBuy'); b.disabled = v >= mx || coins < cost; b.textContent = v >= mx ? 'MAXED' : coins < cost ? 'NEED ' + cost + ' COINS' : 'UPGRADE \u00b7 ' + cost + ' COINS';
@@ -9797,10 +9840,11 @@
   }
   function upToast(t) { const e = $('upToast'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   function upBuy() {
-    const A = career.attr, n = upNow(), k = up.sel, v = n[k], cost = upCost(v);
+    const A = career.attr, n = upNow(), k = up.sel, v = n[k], cost = upCost(v, k);
     if (v >= A.v[k]) { upToast('MAXED'); return; }
     if ((career.coins || 0) < cost) { upToast('NOT ENOUGH COINS'); return; }
     career.coins -= cost; n[k] = v + 1; career.k.ovr = upOvr(); career.upN = (career.upN || 0) + 1;
+    { const U = career.upK && typeof career.upK === 'object' ? career.upK : (career.upK = {}); U[k] = (Math.round(N(U[k], 0)) || 0) + 1; }
     upToast('+1 ' + (UP_SHORT[k] || AT_NAME[k]));
     if (wb.on && wb.step === 'pick') { wb.step = 'done'; wb.open = true; if (wb.mk) wb.mk.visible = true; wbObj(); }
     upTut(); upPaint();
@@ -12471,7 +12515,8 @@
     for (const x of o.g) {
       if (!x || typeof x !== 'object' || !ubaOkT(x.o) || x.o === o.ab) return null;
       const q = { o: x.o, h: !!x.h, d: n(x.d, 0, 400), key: !!x.key };
-      if (x.r && typeof x.r === 'object' && Array.isArray(x.r.s)) q.r = { s: [n(x.r.s[0], 0, 250), n(x.r.s[1], 0, 250)], p: n(x.r.p, 0, 150), sim: !!x.r.sim };
+      if (x.r && typeof x.r === 'object' && Array.isArray(x.r.s)) { q.r = { s: [n(x.r.s[0], 0, 250), n(x.r.s[1], 0, 250)], p: n(x.r.p, 0, 150), sim: !!x.r.sim };
+        if (Array.isArray(x.r.b) && x.r.b.length === 2 && x.r.b.every(Array.isArray)) q.r.b = x.r.b.map(L => L.slice(0, 14).filter(a => Array.isArray(a) && a.length === 12).map(a => [ubaNm(a[0]), String(a[1] || '').replace(/[^A-Z]/g, '').slice(0, 2)].concat(a.slice(2, 11).map(v => n(v, 0, 250)), [n(a[11], 0, 3)]))); }
       g.push(q);
     }
     const st = {}; LEAGUE.forEach(t => { const v = o.st && typeof o.st === 'object' && Array.isArray(o.st[t.abbr]) ? o.st[t.abbr] : [0, 0]; st[t.abbr] = [n(v[0], 0, 82), n(v[1], 0, 82)]; });
@@ -12491,9 +12536,10 @@
     return { sd, pi, sr, rd: n(p.rd, 0, 5), champ: tm(p.champ), out: !!p.out, s7: { E: tm(p.s7 && p.s7.E), W: tm(p.s7 && p.s7.W) }, s8: { E: tm(p.s8 && p.s8.E), W: tm(p.s8 && p.s8.W) } };
   }
   // a result: your game, and a night round the league for the other 28 teams
-  function ubaRecord(i, s, p, sim) {
+  function ubaRecord(i, s, p, sim, b) {
     const U = career.uba, g = U.g[i], w = s[0] > s[1];
     g.r = { s: [s[0], s[1]], p, sim: !!sim };
+    try { g.r.b = b || ubaBxSim(i); } catch (er) { /* (the result stands without one) */ }
     U.st[U.ab][w ? 0 : 1]++; U.st[g.o][w ? 1 : 0]++;
     const rest = ubaShuf(LEAGUE.map(t => t.abbr).filter(a => a !== U.ab && a !== g.o));
     for (let k = 0; k + 1 < rest.length; k += 2) { const a = rest[k], b = rest[k + 1], aw = Math.random() < ubaWinP(a, b, true); U.st[a][aw ? 0 : 1]++; U.st[b][aw ? 1 : 0]++; }
@@ -12618,7 +12664,8 @@
     m.appendChild(document.createTextNode('GAME ' + (i + 1) + ' \u00b7 ' + ubaDate(g.d) + ' \u00b7 ' + (g.h ? 'HOME' : 'AWAY')));
     ubaLine(box, M, true, el); ubaLine(box, T, false, el);
     const go = el('div', 'gmGo'), btn = el('button', 'ccGo', null, go); btn.type = 'button'; btn.id = 'gmPlay';
-    if (g.r) { btn.textContent = 'FINAL \u00b7 ' + (g.r.s[0] > g.r.s[1] ? 'W ' : 'L ') + g.r.s[0] + '\u2013' + g.r.s[1] + ' \u00b7 ' + g.r.p + ' PTS' + (g.r.sim ? ' \u00b7 SIM' : ''); btn.disabled = true; return; }
+    if (g.r) { btn.textContent = 'FINAL \u00b7 ' + (g.r.s[0] > g.r.s[1] ? 'W ' : 'L ') + g.r.s[0] + '\u2013' + g.r.s[1] + ' \u00b7 ' + g.r.p + ' PTS' + (g.r.sim ? ' \u00b7 SIM' : ''); btn.disabled = true;
+      const bb = el('button', 'ccGo ubaAlt', null, go); bb.type = 'button'; bb.id = 'gmBox'; bb.innerHTML = 'BOX SCORE &nbsp;&#9654;'; bb.addEventListener('click', () => ubaBxShow(i)); return; }
     if (i !== nx) { btn.textContent = 'GAME ' + (nx + 1) + ' IS NEXT'; btn.disabled = true; return; }
     btn.innerHTML = 'PLAY &nbsp;&#9654;'; btn.addEventListener('click', ubaPlay); if (U.tut === 'play') btn.classList.add('pulse');
     const s1 = el('button', 'ccGo ubaAlt', null, go); s1.type = 'button';
@@ -12723,28 +12770,62 @@
   // the four or so off the bench who played (never you: you were sitting), with rebounds, steals, blocks and turnovers to go
   // with them. Goes in the box score; the game carries on adding to it. Returns the team's top two scorers.
   function ubaQ3Box(k, S) {
-    const tm = game.league[k], ppl = tm.starters.slice(0, 5).filter(p => !p.me).map(p => ({ p, s5: true })).concat((tm.bench || []).filter(p => !p.me).slice(0, 4).map(p => ({ p, s5: false })));
+    const ppl = ubaGenBox(game.league[k], S, 0.75);
+    const P_ = F.pts || (F.pts = {}), B = F.box || (F.box = {}), St = game.st || (game.st = {});
+    ppl.forEach(o => { const key = k + o.p.n; if (!o.pts && !o.b.reb && !o.b.fga && !o.s5) return; P_[key] = o.pts; B[key] = o.b; St[key] = { p: o.pts, r: o.b.reb }; });
+    return ppl.slice().sort((a, b) => b.pts - a.pts).slice(0, 2).map(o => ({ n: o.p.n, p: o.pts }));
+  }
+  // S points (and f of a game's rebounds, steals, blocks and turnovers) shared out over a team's five starters and four off
+  // the bench; never you (me: your own line, with your points already decided, is added on top)
+  function ubaGenBox(tm, S, f, me) {
+    const ppl = tm.starters.slice(0, 5).filter(p => !p.me).map(p => ({ p, s5: true })).concat((tm.bench || []).filter(p => !p.me).slice(0, 4).map(p => ({ p, s5: false })));
     if (!ppl.length) return [];
     const pos = p => String(p.pos || ''), big = p => /C/.test(pos(p)) ? 2.6 : /F/.test(pos(p)) ? 1.7 : 1, gd = p => /G/.test(pos(p)) ? 1.6 : /C/.test(pos(p)) ? 0.25 : 0.9;
     ppl.forEach(o => { const r = o.p.r || {}; o.w = Math.max(1.5, typeof r.p === 'number' ? r.p : o.s5 ? 13 : 6) * (o.s5 ? 1 : 0.8); o.b = { fg: 0, fga: 0, tp: 0, tpa: 0, reb: 0, stl: 0, blk: 0, tov: 0 }; o.pts = 0; });
     const pick = f => { let tot = 0; ppl.forEach(o => { tot += f(o); }); let x = Math.random() * tot; for (const o of ppl) { x -= f(o); if (x <= 0) return o; } return ppl[ppl.length - 1]; };
+    const [th, tw, ft] = ubaSplit(S);
+    const hot = o => o.pts > S * 0.24 ? 0.15 : o.pts > S * 0.17 ? 0.6 : 1;   // (one man doesn't score them all: the more he has, the less he gets)
+    for (let i = 0; i < th; i++) { const o = pick(o => o.w * gd(o.p) * hot(o)); o.pts += 3; o.b.fg++; o.b.tp++; }
+    for (let i = 0; i < tw; i++) { const o = pick(o => o.w * hot(o)); o.pts += 2; o.b.fg++; }
+    for (let left = ft; left > 0;) { const o = pick(o => o.w * hot(o)), n = Math.min(left, Math.random() < 0.7 ? 2 : 1); o.pts += n; left -= n; }
+    const add = (n, f, key) => { for (let i = 0; i < n; i++) pick(f).b[key]++; };
+    ppl.forEach(o => { o.b.fga = o.b.fg + Math.round(o.b.fg * (0.85 + Math.random() * 0.5)); o.b.tpa = o.b.tp + Math.round(o.b.tp * (1.3 + Math.random() * 0.9) + (gd(o.p) > 1 && Math.random() < 0.5 ? 1 : 0)); o.b.fga = Math.max(o.b.fga, o.b.tpa); });
+    const fz = f || 1;
+    add(Math.round((40 + gauss() * 4) * fz), o => (o.s5 ? 1.4 : 1) * big(o.p) * (1 + ((o.p.r || {}).rb || 0) / 6), 'reb');
+    add(Math.round((7 + Math.random() * 4) * fz), o => (o.s5 ? 1.3 : 1) * gd(o.p), 'stl');
+    add(Math.round((3 + Math.random() * 4) * fz), o => (o.s5 ? 1.3 : 1) * big(o.p) * big(o.p), 'blk');
+    add(Math.round((11 + Math.random() * 5) * fz), o => o.w, 'tov');
+    if (me) {                                     // your line: your points as twos, threes and free throws, and a little of the rest
+      const [a3, a2, a1] = ubaSplit(me.pts), b = { fg: a2 + a3, tp: a3, fga: 0, tpa: 0, reb: Math.max(0, Math.round(me.pts * 0.18 + gauss() * 1.5)), stl: Math.random() < 0.5 ? 1 : 0, blk: 0, tov: Math.random() < 0.6 ? 1 : 0 };
+      b.fga = b.fg + Math.round(b.fg * (0.7 + Math.random() * 0.5)); b.tpa = b.tp + Math.round(b.tp * (1.1 + Math.random() * 0.8)); b.fga = Math.max(b.fga, b.tpa);
+      ppl.push({ p: me.p, s5: !!me.s5, pts: me.pts, b, me: true });
+    }
+    return ppl;
+  }
+  // S points as [threes, twos, free throws made]: about a third of the scoring from three, a sixth from the line
+  function ubaSplit(S) {
     let th = Math.max(0, Math.round(S * 0.11 + gauss() * 1.5)), ft = Math.max(0, Math.round(S * 0.16 + gauss() * 2));
     while (th * 3 + ft > S) { if (th) th--; else ft--; }
     if ((S - th * 3 - ft) % 2) ft++;
     if (th * 3 + ft > S) { th--; ft += 3; if ((S - th * 3 - ft) % 2) ft--; }
-    const tw = Math.max(0, (S - th * 3 - ft) / 2);
-    for (let i = 0; i < th; i++) { const o = pick(o => o.w * gd(o.p)); o.pts += 3; o.b.fg++; o.b.tp++; }
-    for (let i = 0; i < tw; i++) { const o = pick(o => o.w); o.pts += 2; o.b.fg++; }
-    for (let left = ft; left > 0;) { const o = pick(o => o.w), n = Math.min(left, Math.random() < 0.7 ? 2 : 1); o.pts += n; left -= n; }
-    const add = (n, f, key) => { for (let i = 0; i < n; i++) pick(f).b[key]++; };
-    ppl.forEach(o => { o.b.fga = o.b.fg + Math.round(o.b.fg * (0.85 + Math.random() * 0.5)); o.b.tpa = o.b.tp + Math.round(o.b.tp * (1.3 + Math.random() * 0.9) + (gd(o.p) > 1 && Math.random() < 0.5 ? 1 : 0)); o.b.fga = Math.max(o.b.fga, o.b.tpa); });
-    add(Math.round(30 + gauss() * 3), o => (o.s5 ? 1.4 : 1) * big(o.p) * (1 + ((o.p.r || {}).rb || 0) / 6), 'reb');
-    add(Math.round(5 + Math.random() * 3), o => (o.s5 ? 1.3 : 1) * gd(o.p), 'stl');
-    add(Math.round(2 + Math.random() * 3), o => (o.s5 ? 1.3 : 1) * big(o.p) * big(o.p), 'blk');
-    add(Math.round(8 + Math.random() * 4), o => o.w, 'tov');
-    const P_ = F.pts || (F.pts = {}), B = F.box || (F.box = {}), St = game.st || (game.st = {});
-    ppl.forEach(o => { const key = k + o.p.n; if (!o.pts && !o.b.reb && !o.b.fga && !o.s5) return; P_[key] = o.pts; B[key] = o.b; St[key] = { p: o.pts, r: o.b.reb }; });
-    return ppl.slice().sort((a, b) => b.pts - a.pts).slice(0, 2).map(o => ({ n: o.p.n, p: o.pts }));
+    return [th, Math.max(0, (S - th * 3 - ft) / 2), ft];
+  }
+  // a box score kept with the result: [name, pos, pts, reb, stl, blk, tov, fg, fga, tp, tpa, flags (1 starter, 2 you)] per player, per team
+  const ubaBxRow = (n, pos, pts, b, s5, me) => [String(n).slice(0, 40), String(pos || '').slice(0, 4), pts, b.reb || 0, b.stl || 0, b.blk || 0, b.tov || 0, b.fg || 0, Math.max(b.fga || 0, b.fg || 0), b.tp || 0, Math.max(b.tpa || 0, b.tp || 0), (s5 ? 1 : 0) | (me ? 2 : 0)];
+  function ubaBxLive() { return boxRows().map(rows => rows.slice(0, 14).map(r => ubaBxRow(r.me ? ubaMyName() : r.st.n, r.st.pos, r.pts, r, r.s5, r.me))); }
+  function ubaBxSim(i) {                         // a simmed game (or an old result kept without one): made up to fit the score and your points
+    const U = career.uba, g = U.g[i], M = ubaTm(U.ab), O = ubaTm(g.o), r = g.r;
+    const you = { n: ubaMyName(), pos: career.vit.pos || 'PG', me: true }, ri = ubaRepI(M), rep = M.starters[ri], others = M.starters.filter((q, k) => k !== ri);
+    const mine = U.starter ? { starters: [you].concat(others), bench: [rep].concat(M.bench || []) } : { starters: M.starters, bench: [you].concat(M.bench || []) };
+    const mp = clamp(r.p, 0, r.s[0]);
+    const A = ubaGenBox(mine, r.s[0] - mp, 1, { p: you, pts: mp, s5: !!U.starter }), B = ubaGenBox(O, r.s[1], 1);
+    return [A, B].map(L => L.map(o => ubaBxRow(o.me ? ubaMyName() : o.p.n, o.p.pos, o.pts, o.b, o.s5, o.me)));
+  }
+  function ubaBxShow(i) {
+    const U = career.uba, g = U && U.g[i]; if (!g || !g.r) return;
+    if (!g.r.b) { g.r.b = ubaBxSim(i); saveNow(); }
+    const tms = [ubaTm(U.ab), ubaTm(g.o)], R = g.r.b.map(L => L.map(a => ({ st: { n: a[0], pos: a[1] }, pts: a[2], reb: a[3], stl: a[4], blk: a[5], tov: a[6], fg: a[7], fga: a[8], tp: a[9], tpa: a[10], s5: !!(a[11] & 1), me: !!(a[11] & 2) })));
+    bxPop(boxRender(tms, R, g.r.s), 'GAME ' + (i + 1) + ' \u00b7 ' + (g.h ? 'VS ' : '@ ') + g.o + ' \u00b7 FINAL' + (g.r.sim ? ' \u00b7 SIMMED' : '') + ' \u00b7 BOX SCORE');
   }
   function ubaCheckIn() {
     subIn(0, 0, sg.cgMe);
@@ -12831,7 +12912,8 @@
       label = UBA_RD[PO.po.rd] + (PO.po.rd ? ' &middot; GAME ' + PO.po.n : '') + ' &middot; FINAL &middot; ' + p + ' PTS';
     } else {
       if (!g.r) {
-        ubaRecord(i, [game.score[0], game.score[1]], p, false);
+        let bx = null; try { bx = ubaBxLive(); } catch (er) { bx = null; }
+        ubaRecord(i, [game.score[0], game.score[1]], p, false, bx);
         if (bench && p >= 15) U.big = Math.min(3, (U.big || 0) + 1);
         const c = (win ? 60 : 30) + (p >= 15 ? 20 : 0); setTimeout(() => { if (sg.on) sgCoins(c, win ? 'UBA win' : 'UBA game'); }, 600);
       }
@@ -12844,7 +12926,8 @@
     const cap = '<div class="cgRun"><small>' + label + (bench && !earn && !PO ? ' &middot; 15+ GAMES ' + (U.big || 0) + ' OF 3' : '') + '</small><b>' + sgEsc(M.abbr) + ' ' + game.score[0] + ' &ndash; ' + game.score[1] + ' ' + sgEsc(O.abbr) + '</b>' + (ms && ms.t === 'sr' ? '<small class="ubaSer">' + ubaSerTxt(ms.s) + '</small>' : '') + '</div>';
     const home = () => { sg.busy = true; sgBlack(true, ''); setTimeout(() => { if (!sg.on) return; sg.busy = false; $('sgCap').innerHTML = ''; arena.still = false; arena.po = false; arena.cur = undefined; if (sg.scout0 !== undefined) { sg.scout = sg.scout0; sg.scout0 = undefined; } sg.scoutOn = false; sg.ubaPoG = null; ufStart(); }, 1600); };
     if (win || earn) {
-      ubaCoachBench(); cgCeleGo(); $('sgCap').innerHTML = cap;
+      ubaCoachBench(); cgCeleGo(!win); $('sgCap').innerHTML = cap;
+      if (!win) { arena.cheer = 0.3; arena.crazy = 0; arena.still = true; }   // (a loss: the building's quiet, the team's heads are down)
       if (earn) {                                 // Coach Thomas walks over: you've earned it
         ubaCoachBench(); const co = tout.coach[0]; sg.scout0 = sg.scout; sg.scout = co; sg.scoutOn = true; sg.cgKai = co;
         sg.lines = [
@@ -13294,6 +13377,7 @@
     career.first = ccName(o.first).slice(0, 20); career.last = ccName(o.last).slice(0, 20); career.num = CC_NUMS.includes(String(o.num)) ? String(o.num) : '0';
     career.on = false; career.testing = false;
     career.upN = clamp(Math.round(N(o.upN, 0)) || 0, 0, 100000); career.uba = ubaClean(o.uba);
+    { const K = {}; if (o.upK && typeof o.upK === 'object') for (const a in AT_NAME) if (o.upK[a] != null) K[a] = clamp(Math.round(N(o.upK[a], 0)) || 0, 0, 200); career.upK = K; }
     career.ubaTro = Array.isArray(o.ubaTro) ? o.ubaTro.filter(x => x && ubaOkT(x.ab) && N(x.s, 0) >= 1 && N(x.s, 0) <= 60).slice(0, 40).map(x => ({ s: Math.round(N(x.s, 1)), ab: x.ab })) : [];
     career.ubaMoves = Array.isArray(o.ubaMoves) ? o.ubaMoves.filter(x => x && typeof x.n === 'string' && ubaOkT(x.f) && ubaOkT(x.t)).slice(0, 80).map(x => ({ n: x.n.slice(0, 40), f: x.f, t: x.t })) : []; ubaMovesApply();
     if (Array.isArray(career.sched)) { career.sched = career.sched.filter(g => g && typeof g === 'object' && coOf(g.id)); career.sched.col = coOf(o.schedCol) ? o.schedCol : career.college; } else career.sched = null;
@@ -14520,8 +14604,8 @@
     cgCeleGo();
   }
   // ----- the celebration at the bench end of the floor; after game 1, Kaiden Ross walks over to you -----
-  function cgCeleGo() {
-    const MID = FULL_D / 2;
+  function cgCeleGo(quiet) {
+    const MID = FULL_D / 2; sg.quiet = !!quiet;
     sgFive(0).concat(sg.cgB).forEach(c => { const s = c.sit; sgStill(c); c.sit = s; c.rig.g.visible = true; c.ph = Math.random() * 6; });
     sgFive(1).forEach((c, i) => { sgStill(c); c.rig.g.visible = true; c.hw = 0; c.ph = i * 0.45; });
     sg.cgKai = sg.cgB.find(c => c.name === 'Kaiden Ross') || null;
@@ -14666,7 +14750,9 @@
       else if (talk && c === kai) { if (sgGo(c, YS[0] + 1.3, YS[1] + 0.15, 1.7, dt)) sgFace(c, you, dt, 5); c.swayX = 0.06 * Math.sin(t * 1.1); }
       else {                                    // a bouncing huddle in front of the bench
         const n = mates.length - (talk ? 2 : 0), k = mates.filter(q => !(talk && (q === you || q === kai))).indexOf(c), a = k * Math.PI * 2 / n + t * 0.3, x = HX + 1.9 * Math.sin(a), z = HZ + 1.9 * Math.cos(a);
-        if (sgGo(c, x, z, 3.2, dt) || Math.hypot(c.x - x, c.z - z) < 0.5) { sgTurn(c, Math.atan2(HX - c.x, HZ - c.z), dt); const u = (t * 1.9 + c.ph) % 1; c.jumpY = 0.5 * 4 * u * (1 - u); c.shot = { def: true, phase: 'air', s: 1, tj: u * 0.46 }; }
+        if (sgGo(c, x, z, sg.quiet ? 1.6 : 3.2, dt) || Math.hypot(c.x - x, c.z - z) < 0.5) { sgTurn(c, Math.atan2(HX - c.x, HZ - c.z), dt);
+          if (sg.quiet) c.swayX = 0.05 * Math.sin(t * 0.7 + c.ph);   // (lost it: standing round, no jumping)
+          else { const u = (t * 1.9 + c.ph) % 1; c.jumpY = 0.5 * 4 * u * (1 - u); c.shot = { def: true, phase: 'air', s: 1, tj: u * 0.46 }; } }
       }
       sgPose(c);
     });
@@ -14676,7 +14762,8 @@
       else c.swayX = 0.12 * Math.sin(t + c.ph);
       sgPose(c);
     });
-    const co = tout.coach[0]; if (co) { const u = (t * 1.3) % 1; co.cel = { id: 1, t: u * 2.1, T: 2.1, f: 1, prev: null, warm: true }; sgFace(co, you, dt, 2); sgPose(co); }
+    const co = tout.coach[0]; if (co) { const u = (t * 1.3) % 1; co.cel = sg.quiet ? null : { id: 1, t: u * 2.1, T: 2.1, f: 1, prev: null, warm: true }; sgFace(co, you, dt, 2); sgPose(co); }
+    if (sg.quiet) { arena.cheer = Math.min(arena.cheer, 0.3); arena.crazy = 0; }
     const hY = c => 1.6 * (c.rig.hs || 1);
     if (!talk || L.cam === 'huddle') { const a = t * 0.25 + 2.2, Rr = 6.4; sgCam(dt, HX + Rr * Math.sin(a) - 1.5, 2.6, HZ + Rr * Math.cos(a), HX, 1.3, HZ, t < 0.02); return; }
     let dx = kai.x - you.x, dz = kai.z - you.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
