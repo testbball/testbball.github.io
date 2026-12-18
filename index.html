@@ -2195,10 +2195,8 @@
   </div></div>
   <div id="acctPop" hidden><div class="cfCard acctCard" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
     <h3 id="acctTitle">Sign in</h3>
-    <p>Sign in, or create an account, to start a MyCareer. Your progress saves to your account.</p>
-    <button class="acctG" id="acctGoogle" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>CONTINUE WITH GOOGLE</span></button>
-    <div class="acctOr">OR</div>
-    <div class="acctMail"><input id="acctMailIn" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email" spellcheck="false" aria-label="Email"><button class="ccGo" id="acctMailGo" type="button">CONTINUE WITH EMAIL</button></div>
+    <p>Sign in with your email and password. New here? The same box makes your account. Your progress saves to it.</p>
+    <div class="acctMail"><input id="acctMailIn" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email" spellcheck="false" aria-label="Email"><input id="acctPwIn" type="password" maxlength="64" placeholder="Password (6+ characters)" autocomplete="current-password" aria-label="Password"><button class="ccGo" id="acctMailGo" type="button">SIGN IN / CREATE ACCOUNT</button></div>
     <p class="acctMsg" id="acctMsg" aria-live="polite"></p>
     <button class="crBack" id="acctNo" type="button">&#8249;&nbsp; BACK</button>
   </div></div>
@@ -13258,7 +13256,7 @@
   }
   function acctSet(u, kind) { acct.u = u; acct.kind = u ? kind : null; acctUi(); }
   const acctMsg = t => { $('acctMsg').textContent = t || ''; };
-  function acctOpen() { acctMsg(''); $('acctPop').hidden = false; $('acctMailIn').value = ''; $('acctMailGo').textContent = FB_CFG ? 'EMAIL ME A SIGN-IN LINK' : 'CONTINUE WITH EMAIL'; setTimeout(() => $('acctGoogle').focus(), 40); }
+  function acctOpen() { acctMsg(''); $('acctPop').hidden = false; $('acctMailIn').value = ''; $('acctPwIn').value = ''; setTimeout(() => $('acctMailIn').focus(), 40); }
   const acctShut = () => { $('acctPop').hidden = true; };
   function acctDone() {                         // signed in from the slot: straight on to making your player
     acctShut(); if (career.done) return;
@@ -13277,32 +13275,53 @@
       sv.doc = acct.fb.db.collection('careers').doc(u.uid);
       sv.doc.get().then(s => { if (s && s.exists) { const d = s.data(); if (d && typeof d.data === 'string') { try { saveApply(JSON.parse(d.data)); } catch (e) { /* (not a save) */ } } } else saveNow(); }).catch(() => {});
     });
-    if (acct.fb.auth.isSignInWithEmailLink(location.href)) {   // back from the link in the email
-      let em = ''; try { em = localStorage.getItem(ACCT_MAIL) || ''; } catch (e) { em = ''; }
-      if (acctMailOk(em)) acct.fb.auth.signInWithEmailLink(em, location.href).then(() => { try { localStorage.removeItem(ACCT_MAIL); } catch (e) { /* */ } history.replaceState(null, '', location.pathname); }).catch(() => {});
-    }
     return acct.fb;
   }
-  $('acctGoogle').addEventListener('click', async () => {
-    if (!FB_CFG) { acctMsg('Google sign-in isn\u2019t switched on for this site yet. Use your email for now.'); return; }
-    acctMsg('Opening Google\u2026');
-    try { const F = await fbInit(); await F.auth.signInWithPopup(new F.fb.auth.GoogleAuthProvider()); acctDone(); }
-    catch (e) { acctMsg('That didn\u2019t work. Try again, or use your email.'); }
-  });
+  // passwords are never kept: only a salted SHA-256 of them
+  const ACCT_LIST = 'testbball.accts.v1';
+  const acctHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+  async function acctHash(pw, salt) {
+    const d = new TextEncoder().encode(salt + ':' + pw);
+    if (window.crypto && crypto.subtle) { let h = await crypto.subtle.digest('SHA-256', d); for (let i = 0; i < 999; i++) h = await crypto.subtle.digest('SHA-256', h); return acctHex(h); }
+    let h = 2166136261; for (const x of d) h = Math.imul(h ^ x, 16777619) >>> 0; return 'f' + h.toString(16);   // (no Web Crypto: a weak fallback)
+  }
+  const acctList = () => { try { const o = JSON.parse(localStorage.getItem(ACCT_LIST) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  let acctBusy = false;
   async function acctMail() {
-    const em = $('acctMailIn').value.trim().toLowerCase();
-    if (!acctMailOk(em)) { acctMsg('Type a real email address.'); return; }
-    if (FB_CFG) {
-      acctMsg('Sending\u2026');
-      try { const F = await fbInit(); await F.auth.sendSignInLinkToEmail(em, { url: location.origin + location.pathname, handleCodeInApp: true }); try { localStorage.setItem(ACCT_MAIL, em); } catch (e) { /* */ } acctMsg('Check your inbox: open the link we sent to ' + em + ' to sign in.'); }
-      catch (e) { acctMsg('That didn\u2019t send. Try again in a moment.'); }
-      return;
-    }
-    try { localStorage.setItem(ACCT_KEY, JSON.stringify({ email: em })); } catch (e) { /* (no storage: signed in for this visit) */ }
-    acctSet({ email: em }, 'local'); acctDone();
+    if (acctBusy) return;
+    const em = $('acctMailIn').value.trim().toLowerCase(), pw = $('acctPwIn').value;
+    if (!acctMailOk(em)) { acctMsg('Type a real email address.'); $('acctMailIn').focus(); return; }
+    if (typeof pw !== 'string' || pw.length < 6) { acctMsg('Your password needs at least 6 characters.'); $('acctPwIn').focus(); return; }
+    if (pw.length > 64) { acctMsg('Keep your password under 64 characters.'); return; }
+    acctBusy = true;
+    try {
+      if (FB_CFG) {
+        acctMsg('Signing in\u2026');
+        const F = await fbInit();
+        try { await F.auth.signInWithEmailAndPassword(em, pw); }
+        catch (e) {
+          if (e && (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential' || e.code === 'auth/invalid-login-credentials')) {
+            try { await F.auth.createUserWithEmailAndPassword(em, pw); }
+            catch (e2) { acctMsg(e2 && e2.code === 'auth/email-already-in-use' ? 'Wrong password for that email.' : 'That didn\u2019t work. Try again in a moment.'); return; }
+          } else { acctMsg(e && e.code === 'auth/wrong-password' ? 'Wrong password for that email.' : 'That didn\u2019t work. Try again in a moment.'); return; }
+        }
+        acctDone(); return;
+      }
+      const L = acctList(), a = L[em];
+      if (a && typeof a.s === 'string' && typeof a.h === 'string') {
+        if ((await acctHash(pw, a.s)) !== a.h) { acctMsg('Wrong password for that email.'); $('acctPwIn').select(); return; }
+      } else {
+        const s = window.crypto && crypto.getRandomValues ? acctHex(crypto.getRandomValues(new Uint8Array(16))) : String(Math.random()).slice(2);
+        L[em] = { s, h: await acctHash(pw, s) };
+        try { localStorage.setItem(ACCT_LIST, JSON.stringify(L)); } catch (e) { /* (no storage: an account for this visit only) */ }
+      }
+      try { localStorage.setItem(ACCT_KEY, JSON.stringify({ email: em })); } catch (e) { /* (no storage: signed in for this visit) */ }
+      acctSet({ email: em }, 'local'); acctDone();
+    } finally { acctBusy = false; $('acctPwIn').value = ''; }
   }
   $('acctMailGo').addEventListener('click', acctMail);
-  $('acctMailIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); acctMail(); } });
+  $('acctMailIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('acctPwIn').focus(); } });
+  $('acctPwIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); acctMail(); } });
   $('acctNo').addEventListener('click', acctShut);
   $('acctPop').addEventListener('click', e => { if (e.target === $('acctPop')) acctShut(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('acctPop').hidden) { acctShut(); e.preventDefault(); e.stopPropagation(); } }, true);
