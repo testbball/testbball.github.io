@@ -1632,6 +1632,11 @@
   #sgBoxSlot, #bxPopSlot { width: 100%; display: flex; justify-content: center; overflow: auto; }
   #sgBoxSlot #box, #bxPopSlot #box { max-height: none; }
   .sgBoxW.bxPop { position: fixed; z-index: 300; }
+  #msPick .msHint { margin: 12px 0 0; font: 900 10px "Arial Black", Arial, sans-serif; letter-spacing: .16em; color: #8a8f98; text-transform: uppercase; } #msPick .msHint b { color: #f07f24; }
+  .msSeeds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 14px 0 18px; }
+  .msSeeds .schOpt { flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 10px 4px; text-align: center; }
+  .msSeeds .schOpt span { font: italic 900 15px "Arial Black", Arial, sans-serif; } .msSeeds .schOpt small { font: 900 8px "Arial Black", Arial, sans-serif; letter-spacing: .16em; opacity: .7; }
+  .msSeeds .schOpt.on { background: #f07f24; color: #111; box-shadow: 0 0 0 3px #f07f24, 0 10px 24px rgba(240,127,36,.35); } .msSeeds .schOpt.on kbd { background: #111; color: #f07f24; }
   #bxPopSlot #box .bxT td:not(:first-child), #bxPopSlot #box .bxT th:not(:first-child) { padding-left: 4px; padding-right: 4px; font-size: 12px; }
   #bxPopSlot #box .bxT td:first-child { width: 40%; } #bxPopSlot #box td i { width: 22px; } #bxPopSlot #box td u { margin-left: 5px; }
   #box tr.me td { background: color-mix(in srgb, #f07f24 18%, transparent) !important; } #box tr.me td:first-child { box-shadow: inset 4px 0 0 #f07f24; }
@@ -2297,8 +2302,14 @@
   </div></div>
   <div id="msPick" class="msPop" hidden><div class="cfCard" role="dialog" aria-modal="true" aria-labelledby="msPickH">
     <h3 id="msPickH">Mission select</h3><p>Skip to any mission. It starts from its beginning.</p>
-    <div class="msList"><button type="button" class="schOpt" data-m="1"><kbd>1</kbd><span>Mission 1 &middot; Playoff Bound</span></button><button type="button" class="schOpt" data-m="2"><kbd>2</kbd><span>Mission 2 &middot; Scrimmage</span></button><button type="button" class="schOpt" data-m="3"><kbd>3</kbd><span>Mission 3 &middot; Playoffs Round 1</span></button><button type="button" class="schOpt" data-m="4"><kbd>4</kbd><span>Mission 4 &middot; Back to Ridgeview</span></button><button type="button" class="schOpt" data-m="5"><kbd>5</kbd><span>Mission 5 &middot; The Finals</span></button><button type="button" class="schOpt" data-m="6"><kbd>6</kbd><span>Mission 6 &middot; The Decision</span></button><button type="button" class="schOpt" data-m="7"><kbd>7</kbd><span>Mission 7 &middot; A Fresh Start</span></button><button type="button" class="schOpt" data-m="8"><kbd>8</kbd><span>Mission 8 &middot; Back on the Bench</span></button><button type="button" class="schOpt" data-m="9"><kbd>9</kbd><span>Mission 9 &middot; Starting Spot</span></button><button type="button" class="schOpt" data-m="10"><kbd>0</kbd><span>Mission 10 &middot; A New Alliance</span></button><button type="button" class="schOpt" data-m="11"><kbd>&minus;</kbd><span>Mission 11 &middot; Madness</span></button><button type="button" class="schOpt" data-m="12"><kbd>=</kbd><span>Mission 12 &middot; Draft Day</span></button></div>
+    <div class="msList"><button type="button" class="schOpt" data-m="1"><kbd>1</kbd><span>Mission 1 &middot; Playoff Bound</span></button><button type="button" class="schOpt" data-m="2"><kbd>2</kbd><span>Mission 2 &middot; Scrimmage</span></button><button type="button" class="schOpt" data-m="3"><kbd>3</kbd><span>Mission 3 &middot; Playoffs Round 1</span></button><button type="button" class="schOpt" data-m="4"><kbd>4</kbd><span>Mission 4 &middot; Back to Ridgeview</span></button><button type="button" class="schOpt" data-m="5"><kbd>5</kbd><span>Mission 5 &middot; The Finals</span></button><button type="button" class="schOpt" data-m="6"><kbd>6</kbd><span>Mission 6 &middot; The Decision</span></button><button type="button" class="schOpt" data-m="7"><kbd>7</kbd><span>Mission 7 &middot; A Fresh Start</span></button><button type="button" class="schOpt" data-m="8"><kbd>8</kbd><span>Mission 8 &middot; Back on the Bench</span></button><button type="button" class="schOpt" data-m="9"><kbd>9</kbd><span>Mission 9 &middot; Starting Spot</span></button><button type="button" class="schOpt" data-m="10"><kbd>0</kbd><span>Mission 10 &middot; A New Alliance</span></button><button type="button" class="schOpt" data-m="11"><kbd>&minus;</kbd><span>Mission 11 &middot; Madness</span></button><button type="button" class="schOpt" data-m="12"><kbd>=</kbd><span>Mission 12 &middot; Draft Day</span></button><button type="button" class="schOpt" data-m="13"><kbd>]</kbd><span>Mission 13 &middot; The UBA</span></button></div>
+    <p class="msHint">Type <b>2779</b> again here: sim the UBA season and skip to the playoffs.</p>
     <div class="ccBtns"><button class="crBack" id="msPickNo" type="button">CANCEL</button></div>
+  </div></div>
+  <div id="msSim" class="msPop" hidden><div class="cfCard" role="dialog" aria-modal="true" aria-labelledby="msSimH">
+    <h3 id="msSimH">Skip to the UBA playoffs</h3><p>Sims every game of the season, makes you a starter, and goes straight to the playoffs. Pick your seed.</p>
+    <div class="msSeeds" id="msSeeds"></div>
+    <div class="ccBtns"><button class="crBack" id="msSimNo" type="button">BACK</button><button class="ccGo" id="msSimGo" type="button">SIM TO THE PLAYOFFS &nbsp;&#9654;</button></div>
   </div></div>
   <div id="ofPop" class="msPop" hidden><div class="cfCard" role="dialog" aria-modal="true" aria-labelledby="ofPopN">
     <small class="ofKick">NEW COLLEGE OFFER</small><div class="ofBig" id="ofPopLogo"></div>
@@ -12286,6 +12297,7 @@
         uf.pp = { x: 0, y: 0, z: 21.4, h: Math.PI, vx: 0, vz: 0, ph: 0, amp: 0 }; uf.yaw = Math.PI;
         uf.phase = 'intro'; uf.t = 0;
         ufLocShow(null, 'THE UBA', L.team + ' Performance Center');
+        if (!wake) setTimeout(() => { if (uf.on && !career.uba) msBegin(13); }, 1400);   // (Mission 13 "The UBA" starts as you walk in)
       }
       saveNow();
       requestAnimationFrame(() => { fd.style.transition = 'opacity 1.2s'; fd.style.opacity = 0; });
@@ -13753,19 +13765,79 @@
   function msPickOpen() { $('msPick').hidden = false; for (const k in keys) keys[k] = false; setTimeout(() => { const b = document.querySelector('#msPick .schOpt'); if (b) b.focus(); }, 30); }
   document.querySelectorAll('#msPick .schOpt').forEach(b => b.addEventListener('click', () => msStart(+b.dataset.m)));
   $('msPickNo').addEventListener('click', () => { $('msPick').hidden = true; });
+  // on the mission select, the number keys pick a mission; typing 2779 there opens the season skip instead (so a 2 waits a moment to see)
+  const msPk = { b: '', tm: 0 };
+  function msPickKey(d) {
+    clearTimeout(msPk.tm); msPk.b += d;
+    if ('2779'.startsWith(msPk.b)) {
+      if (msPk.b === '2779') { msPk.b = ''; msSimOpen(); return; }
+      const f = msPk.b[0]; msPk.tm = setTimeout(() => { msPk.b = ''; if (!$('msPick').hidden) msStart(+f || 10); }, 700); return;
+    }
+    const f = msPk.b[0]; msPk.b = ''; msStart(+f || 10);
+  }
+  // ----- the season skip: every game simmed, you a starter, the playoffs next, as whichever seed you pick -----
+  const msSim = { seed: 1 };
+  { const S = $('msSeeds');
+    for (let s = 1; s <= 10; s++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'schOpt'; b.dataset.s = String(s);
+      b.innerHTML = '<kbd>' + (s % 10) + '</kbd><span>' + s + (s === 1 ? 'ST' : s === 2 ? 'ND' : s === 3 ? 'RD' : 'TH') + '</span><small>' + (s <= 6 ? 'PLAYOFFS' : 'PLAY-IN') + '</small>';
+      b.addEventListener('click', () => msSeedSet(s)); S.appendChild(b); } }
+  function msSeedSet(s) { msSim.seed = clamp(s, 1, 10); document.querySelectorAll('#msSeeds .schOpt').forEach(b => b.classList.toggle('on', +b.dataset.s === msSim.seed)); }
+  function msSimOpen() { $('msPick').hidden = true; $('msSim').hidden = false; msSeedSet(msSim.seed); for (const k in keys) keys[k] = false; setTimeout(() => $('msSimGo').focus(), 30); }
+  $('msSimNo').addEventListener('click', () => { $('msSim').hidden = true; msPickOpen(); });
+  $('msSimGo').addEventListener('click', () => ubaSkipPo(msSim.seed));
+  function ubaSkipPo(seed) {
+    seed = clamp(Math.round(N(seed, 1)) || 1, 1, 10);
+    ['msSim', 'msPick', 'msLeave', 'cfPop', 'ofPop', 'upUi'].forEach(id => { $(id).hidden = true; });
+    if (wb.on) wbQuit(); if (cf.on) cfQuit(); if (playing) toMenu(); if (sch.on) { sch.on = false; $('schUi').hidden = true; } if (dr.on) drQuit(); if (uf.on) ufQuit();
+    $('title').style.display = 'none';
+    career.done = true; career.on = false; career.mission = 13; career.mDone = false;
+    const st = career.story = career.story || {}; career.offTut = 'done'; st.champs = true; st.m6 = 'done'; if (!coOf(career.college)) career.college = st.college = coPick(1)[0];
+    if (!career.uba) ubaMake(ufTeam().abbr);
+    else if ((career.uba.ph || 'reg') !== 'reg') {   // (already past this season's regular season: this season again, from opening night)
+      const U0 = career.uba; U0.g.forEach(g => { g.r = null; }); LEAGUE.forEach(T => { U0.st[T.abbr] = [0, 0]; });
+      Object.assign(U0, { ph: 'reg', po: null, aw: null, res: null }); }
+    const U = career.uba; U.tut = 'done'; U.starter = true; U.big = 3; U.newStart = false; U.news = null;
+    U.g.forEach((g, i) => { if (!g.r) { const w = Math.random() < ubaWinP(U.ab, g.o, g.h); ubaRecord(i, ubaScore(w), ubaSimPts(), true); } });   // (every game, key games too)
+    // the seed: your record first, then your games to match it, then the teams either side of you nudged until you sit exactly there
+    const c = ubaConf(U.ab), S = U.st, rk = () => ubaTable(c).indexOf(U.ab) + 1;
+    let w = S[U.ab][0];
+    for (let k = 0; k < 90 && rk() !== seed; k++) { w = clamp(w + (rk() > seed ? 1 : -1), 0, 82); S[U.ab] = [w, 82 - w]; }
+    const won = g => g.r.s[0] > g.r.s[1], idx = ubaShuf(U.g.map((g, i) => i));
+    let need = w - U.g.filter(won).length;
+    for (const i of idx) {
+      if (!need) break; const g = U.g[i], o = S[g.o]; if (!o || (need > 0) === won(g)) continue;
+      g.r.s = [g.r.s[1], g.r.s[0]];
+      if (won(g)) { o[0] = Math.max(0, o[0] - 1); o[1]++; need--; } else { o[0]++; o[1] = Math.max(0, o[1] - 1); need++; }
+      g.r.p = Math.min(g.r.p, g.r.s[0]); try { g.r.b = ubaBxSim(i); } catch (er) { /* (kept without one) */ }
+    }
+    S[U.ab] = [w, 82 - w];
+    for (let k = 0; k < 400; k++) { const tb = ubaTable(c), i = tb.indexOf(U.ab); if (i === seed - 1) break;
+      if (i > seed - 1) { const r = S[tb[i - 1]]; if (r[0] > 0) { r[0]--; r[1]++; } else break; }
+      else { const r = S[tb[i + 1]]; if (r[1] > 0) { r[0]++; r[1]--; } else break; } }
+    ubaAwards(); ubaPoMake(); gm.sel = null; uba.last = null; saveNow();
+    ufStart();
+    setTimeout(() => { if (!uf.on || !career.uba || !career.uba.po) return; const sd = career.uba.po.sd[c].indexOf(career.uba.ab) + 1;
+      wbTip('THE UBA \u00b7 PLAYOFFS', sd <= 6 ? 'You\u2019re the ' + sd + ' seed' : 'The play-in: you\u2019re the ' + sd + ' seed', 'The season\u2019s simmed and you\u2019re a starter. Press Tab: the Games tab is the bracket. Click your matchup to play or sim it.', ['TAB']);
+      setTimeout(() => { if (uf.on) $('wbTip').hidden = true; }, 9000); }, 4200);
+  }
   addEventListener('keydown', e => {
+    if (!$('msSim').hidden) {                     // the season skip: 1-9 and 0 pick the seed, Enter sims, Esc goes back
+      const m = /^(Digit|Numpad)([0-9])$/.exec(e.code);
+      if (m) msSeedSet(+m[2] || 10); else if (e.code === 'Enter' || e.code === 'NumpadEnter') ubaSkipPo(msSim.seed); else if (e.code === 'Escape') { $('msSim').hidden = true; msPickOpen(); } else return;
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
     if (!$('msPick').hidden) {
       const m = /^(Digit|Numpad)([0-9])$/.exec(e.code);
-      if (m) msStart(+m[2] || 10); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') msStart(11); else if (e.code === 'Equal' || e.code === 'NumpadAdd') msStart(12); else if (e.code === 'BracketRight') msStart(13); else if (e.code === 'Escape') $('msPick').hidden = true; else return;
+      if (m) msPickKey(m[2]); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') msStart(11); else if (e.code === 'Equal' || e.code === 'NumpadAdd') msStart(12); else if (e.code === 'BracketRight') msStart(13); else if (e.code === 'Escape') $('msPick').hidden = true; else return;
       e.preventDefault(); e.stopImmediatePropagation(); return;
     }
     if (!$('msLeave').hidden) { if (e.code === 'Escape') { $('msLeave').hidden = true; e.preventDefault(); e.stopImmediatePropagation(); } return; }
     const d = /^(Digit|Numpad)(\d)$/.exec(e.code); if (!d || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
     msBuf = (msBuf + d[2]).slice(-4);
-    const inCareer = sg.on || wb.on || cf.on || sch.on || dr.on || tut.on || career.on || !$('m-career').hidden;
+    const inCareer = sg.on || wb.on || cf.on || sch.on || dr.on || uf.on || tut.on || career.on || !$('m-career').hidden;
     if (msBuf === '2779' && career.done && career.k && inCareer) { msBuf = ''; msPickOpen(); }
   }, true);
-  document.body.appendChild($('msNew')); document.body.appendChild($('msLeave')); document.body.appendChild($('msPick')); document.body.appendChild($('ofPop'));
+  document.body.appendChild($('msNew')); document.body.appendChild($('msLeave')); document.body.appendChild($('msPick')); document.body.appendChild($('msSim')); document.body.appendChild($('ofPop'));
   window.__ms = { start: msStart, ask: msAsk };
   function sgEndStep(dt) {
     const t = sg.t, MID = FULL_D / 2, W = sg.cut === 'cele' ? 0 : 1, L = (sg.lines && sg.lines[sg.li]) || {};
