@@ -11324,7 +11324,7 @@
     m.position.set(0, 0.04, 0.165 * (rig.ws || 1) + 0.012); torso.g.add(m);
   }
   function drRig(look, o) {                      // o: { j: jacket (or dress), p: trousers, tie, dress }
-    const L = Object.assign({ beard: 'none', build: 'avg', band: false, gog: false, arm: [], leg: [], shirt: null, sleeve: 'none' }, look, { num: '', nm: '' });
+    const L = Object.assign({ beard: 'none', build: 'avg' }, look, { num: '', nm: '', band: false, gog: false, arm: [], leg: [], shirt: null, sleeve: 'none' });   // (in a suit: no headbands, goggles, sleeves or undershirts)
     const rig = schRig(L, { jersey: o.j, shorts: o.p || o.j, shoe: '#141416', ink: o.j });
     if (!o.dress) drSuit(rig, o.j, o.p || o.j, o.tie || '#7a1426');
     dr.sc.add(rig.g); return rig;
