@@ -156,6 +156,11 @@
   #introCap .muTop small { background: none; padding: 0; margin: 0; color: #ffd84a; font: 900 clamp(10px, 1.3vw, 15px) "Arial Black", Arial, sans-serif; letter-spacing: .42em; text-shadow: 0 2px 10px rgba(0,0,0,.9); white-space: nowrap; background: rgba(10,11,16,.85); padding: 5px 6px 5px 14px; }
   #introCap .muTop i { width: clamp(40px, 10vw, 150px); height: 2px; background: linear-gradient(90deg, transparent, #ffd84a); }
   #introCap .muTop i:last-child { transform: scaleX(-1); }
+  #introCap .muTop .muTr { width: auto; height: auto; background: none; display: block; transform: none; } #introCap .muTop .muTr svg { display: block; height: clamp(26px, 3.4vw, 40px); width: auto; filter: drop-shadow(0 0 10px rgba(255,214,122,.6)); }
+  #introCap .tpLd { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; margin-top: 16px; animation: htFade .5s .7s both; }
+  #introCap .tpLd span { background: rgba(10,11,16,.88); color: #fff; padding: 6px 12px 6px 10px; border-left: 4px solid var(--c); transform: skewX(-10deg); font: 900 clamp(10px, 1.05vw, 13px) "Arial Black", Arial, sans-serif; letter-spacing: .06em; text-shadow: none; }
+  #introCap .tpLd span small { color: #9aa0ad; font-size: .8em; margin-right: 7px; letter-spacing: .14em; } #introCap .tpLd span b { color: #ffd84a; margin-left: 8px; }
+  body.ubaFin #introCap .muTop small { color: #ffd67a; background: linear-gradient(180deg, #23180a, #0a0806); box-shadow: inset 0 -2px 0 #f2b632; }
   #introCap .muRow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
   #introCap .muT { position: relative; display: flex; align-items: center; gap: clamp(8px, 1.6vw, 20px); height: clamp(92px, 15vw, 170px); padding: 0 clamp(10px, 2vw, 28px); overflow: hidden; clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%); animation: muInL .75s cubic-bezier(.2,.9,.25,1.05) both; }
   #introCap .muT.a { flex-direction: row-reverse; text-align: right; clip-path: polygon(8% 0, 100% 0, 100% 100%, 0 100%); animation-name: muInR; }
@@ -6457,16 +6462,16 @@
     scene.background = oldBg; renderer.setClearColor(0x000000, 1);
     return out;
   }
-  function startFive(tm, i) {
+  function startFive(tm, i, tag, star) {
     const lum = c => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11;
     const c1 = hex(tm.color, '#f07f24'), c2 = hex(tm.color2, '#ffffff');
     const jersey = i === 0 ? c1 : '#f3f3ee', ink = i === 0 ? (Math.abs(lum(c1) - lum(c2)) < 60 ? (lum(c1) > 140 ? '#111' : '#fff') : c2) : (lum(c1) > 200 ? '#111' : c1), trim = i === 0 ? ink : c1;
     const esc = s => String(s).replace(/[<&]/g, '');
     let shots = null; try { shots = snapFive(i, c1, glowCol(tm)); } catch (e) { shots = null; }   // (falls back to drawn portraits if the models cannot be photographed)
-    const words = esc(tm.team).split(' '), nick = words.pop(), city = words.join(' '), starAt = STAR[tm.abbr] || 0;
+    const words = esc(tm.team).split(' '), nick = words.pop(), city = words.join(' '), starAt = star != null ? star : STAR[tm.abbr] || 0;
     const ht = st => { const inch = N(st.k && st.k.inch, Math.round(N(st.k && st.k.h, 198) / 2.54)); return Math.floor(inch / 12) + "'" + (inch % 12) + '"'; };
     return '<div class="s5" style="--c:' + c1 + ';--g:' + glowCol(tm) + ';--k:' + (lum(c1) > 165 ? '#14151a' : '#fff') + '">'
-      + '<div class="s5hd"><div class="s5lg"></div><div class="s5ttl"><small>STARTING LINEUP</small><h3>' + (city ? '<span>' + city + '</span>' : '') + nick + '</h3></div><div class="s5tag">' + (i === 0 ? 'HOME' : 'AWAY') + '</div></div><div class="s5row">'
+      + '<div class="s5hd"><div class="s5lg"></div><div class="s5ttl"><small>STARTING LINEUP</small><h3>' + (city ? '<span>' + city + '</span>' : '') + nick + '</h3></div><div class="s5tag">' + (tag || (i === 0 ? 'HOME' : 'AWAY')) + '</div></div><div class="s5row">'
       + tm.starters.slice(0, 5).map((st, n) => {
           const w = esc(st.n).trim().split(/\s+/), num = esc((st.k && st.k.num) || ''), star = n === starAt;
           return '<div class="s5p' + (star ? ' star' : '') + '" style="--n:' + n + '"><div class="s5card"><i class="s5num">' + num + '</i>'
@@ -6973,7 +6978,7 @@
     arena.cheer = shot >= 2 ? 1.5 : 0.5;
     // the home mascot works the floor
     const mh = MSC.m[0];
-    if (mh && !window.__sgOn) {
+    if (mh && (!window.__sgOn || window.__sgPro)) {
       mh.g.visible = true; mh.t = (mh.t || 0) + dt;
       if (shot === 2) { mh.g.position.set(0, 0, MID); mh.g.rotation.y = 0.35 * Math.sin(t * 0.8); mascotPose(mh, mh.t, a < 0.7 ? 'dance' : 'hype'); }
       else if (shot === 3) { const th = t * 0.9; mh.g.position.set(3.2 * Math.cos(th), 0, MID + 3.2 * Math.sin(th)); mh.g.rotation.y = Math.atan2(-Math.sin(th), Math.cos(th)); mascotPose(mh, mh.t, 'run'); }   // a lap of the centre circle, waving the crowd up
@@ -6989,8 +6994,8 @@
       const th = lerp(0.35, 1.5, e), R = lerp(24, 31, e); camera.position.set(R * Math.sin(th), lerp(7, 15, e), MID + R * Math.cos(th)); camera.lookAt(0, lerp(2, 6, e), MID);
     }
     if (window.__sgOn) arena.near.visible = !!(window.__sgBig || window.__sgPro);
-    if (window.__sgOn && shot === 2) { camera.position.set(lerp(4.2, 5.0, e), 2.1, MID - lerp(0.3, 1.1, e)); camera.lookAt(BENCH_X, 0.9, BENCH_Z(0)); }   // (MyCareer: the Hawks' bench, not the empty floor)
-    if (window.__sgOn && shot === 3) { const th = lerp(0.35, 1.5, e), R = lerp(8.5, 10.5, e); camera.position.set(R * Math.sin(th), lerp(3.6, 5.8, e), MID + R * Math.cos(th)); camera.lookAt(0, 1.4, MID); }   // (MyCareer: inside the school gym)
+    if (window.__sgOn && !window.__sgPro && shot === 2) { camera.position.set(lerp(4.2, 5.0, e), 2.1, MID - lerp(0.3, 1.1, e)); camera.lookAt(BENCH_X, 0.9, BENCH_Z(0)); }   // (MyCareer: the Hawks' bench, not the empty floor)
+    if (window.__sgOn && !window.__sgPro && shot === 3) { const th = lerp(0.35, 1.5, e), R = lerp(8.5, 10.5, e); camera.position.set(R * Math.sin(th), lerp(3.6, 5.8, e), MID + R * Math.cos(th)); camera.lookAt(0, 1.4, MID); }   // (MyCareer: inside the school gym)
   }
 
   // ---------- team mascots: every team's own costumed character, modelled on the style of the club's real NBA mascot
@@ -7252,7 +7257,7 @@
   // every frame: in a league game the home mascot works the sideline by the scorer's table; it goes up when the home team scores
   function mascotStep(dt) {
     if (window.__sgCrowd) window.__sgCrowd(dt);
-    const on = playing && F.on && game.league && MSC.m[0] && !window.__sgOn;
+    const on = playing && F.on && game.league && MSC.m[0] && (!window.__sgOn || window.__sgPro);   // (a UBA game has them too)
     if (!on) { MSC.m.forEach(m => { if (m) m.g.visible = false; }); if (MSC.signs) MSC.signs.visible = false; if (tout.bench) tout.bench.visible = !!(window.__sgOn && (tout.on || window.__sgBench)); return; }
     if (tout.bench) tout.bench.visible = !arena.dark;
     if (MSC.signs) MSC.signs.visible = !arena.dark && (intro.on || tout.on || arena.cheer > 1.4 || (arena.clutch || 0) > 0.45 || end.on);
@@ -7327,6 +7332,13 @@
     else { const k = smooth((u - 2.3) / (WU_C - 2.3)); b.position.set(lerp(0, h.x, k), lerp(0.9, h.y, k) + 0.6 * Math.sin(Math.PI * k), lerp(hz + dir * 0.4, h.z, k)); }
     b.rotation.x += dt * 7;
   }
+  // TONIGHT'S MATCHUP: the two teams' plates sliding in either side of the VS (Play Now's, and the UBA's broadcast)
+  function muHtml(home, away, top, foot, tr) {
+    const esc = s => String(s).replace(/[<>&]/g, '');
+    const muT = (tm, side) => { const w = esc(tm.team).split(' '), nick = w.pop(), city = w.join(' ');
+      return '<div class="muT ' + side + '" style="--c:' + hex(tm.color, '#f07f24') + ';--c2:' + hex(tm.color2, '#ffffff') + ';--g:' + glowCol(tm) + '"><div class="muBg"></div><div class="muLg"><div class="lg"></div></div><div class="muNm"><em>' + (side === 'h' ? 'HOME' : 'AWAY') + '</em><span>' + city + '</span><b>' + nick + '</b></div></div>'; };
+    return '<div class="mu"><div class="muTop"><i></i>' + (tr ? '<i class="muTr">' + tr + '</i>' : '') + '<small>' + (top || 'TONIGHT&rsquo;S MATCHUP') + '</small><i></i></div><div class="muRow">' + muT(home, 'h') + '<div class="muVs"><b>VS</b></div>' + muT(away, 'a') + '</div><div class="muFoot"><span>LIVE</span>' + (foot || esc(home.team) + ' HOME COURT &middot; ' + esc(home.abbr) + ' vs ' + esc(away.abbr)) + '</div></div>';
+  }
   function introStep(dt) {
     // shots: the arena, the home five warming up, the visitors, the mascots face off at centre court, the crowd (with the
     // home mascot running the sideline), then the tip
@@ -7340,9 +7352,7 @@
       cap.className = 'k' + shot;
       const esc = s => String(s).replace(/[<>&]/g, '');
       const mTag = (m, tm, side) => m ? '<div class="mc ' + side + '" style="--c:' + hex(tm.color, '#f07f24') + '"><small>' + (side === 'h' ? 'HOME MASCOT' : 'VISITING MASCOT') + '</small><b>' + esc(m.name) + '</b><span>' + esc(tm.team) + '</span></div>' : '';
-      const muT = (tm, side) => { const w = esc(tm.team).split(' '), nick = w.pop(), city = w.join(' ');
-        return '<div class="muT ' + side + '" style="--c:' + hex(tm.color, '#f07f24') + ';--c2:' + hex(tm.color2, '#ffffff') + ';--g:' + glowCol(tm) + '"><div class="muBg"></div><div class="muLg"><div class="lg"></div></div><div class="muNm"><em>' + (side === 'h' ? 'HOME' : 'AWAY') + '</em><span>' + city + '</span><b>' + nick + '</b></div></div>'; };
-      cap.innerHTML = shot === 0 ? '<div class="mu"><div class="muTop"><i></i><small>TONIGHT&rsquo;S MATCHUP</small><i></i></div><div class="muRow">' + muT(home, 'h') + '<div class="muVs"><b>VS</b></div>' + muT(away, 'a') + '</div><div class="muFoot"><span>LIVE</span>' + esc(home.team) + ' HOME COURT &middot; ' + esc(home.abbr) + ' vs ' + esc(away.abbr) + '</div></div>'
+      cap.innerHTML = shot === 0 ? muHtml(home, away)
         : shot === 1 ? startFive(home, 0) : shot === 2 ? startFive(away, 1)
         : shot === 4 ? ''
         : tipCard('TIP-OFF', '1ST QUARTER', tipChip(home) + '<em>VS</em>' + tipChip(away));
@@ -11818,7 +11828,7 @@
       if (ax === 'z') ufBox(len, hh, 0.04, mid, yb + hh / 2, at + side * 0.02, m); else ufBox(0.04, hh, len, at + side * 0.02, yb + hh / 2, mid, m); };   // (thin, just inside the room: what hangs on it shows)
     let a = a0;
     gaps.forEach(g => { seg(a, g.c - g.w / 2, y0, h); seg(g.c - g.w / 2, g.c + g.w / 2, y0 + g.dh, h - g.dh);
-      if (g.dh < h) { const fr = uf.trimM; if (ax === 'z') ufBox(g.w + 0.3, 0.16, 0.12, g.c, y0 + g.dh + 0.08, at + side * 0.02, fr); else ufBox(0.12, 0.16, g.w + 0.3, at + side * 0.02, y0 + g.dh + 0.08, g.c, fr); }
+      if (g.dh < h && !g.fr) { g.fr = 1; const fr = uf.trimM; if (ax === 'z') ufBox(g.w + 0.3, 0.16, 0.2, g.c, y0 + g.dh + 0.08, at, fr); else ufBox(0.2, 0.16, g.w + 0.3, at, y0 + g.dh + 0.08, g.c, fr); }   // (once a doorway, standing proud of the wall on both sides)
       a = g.c + g.w / 2; });
     seg(a, a1, y0, h);
   }
@@ -11901,7 +11911,7 @@
   // ----- building it all -----
   function ufBuild() {
     const L = uf.L, sc = uf.sc = new THREE.Scene(); sc.background = new THREE.Color(0x9cc8ee); sc.fog = new THREE.Fog(0x9cc8ee, 60, 160);
-    uf.cam = new THREE.PerspectiveCamera(60, 1.6, 0.05, 260);
+    uf.cam = new THREE.PerspectiveCamera(60, 1.6, 0.1, 260);
     sc.add(new THREE.HemisphereLight(0xffffff, 0x5d6270, 0.75), new THREE.AmbientLight(0xffffff, 0.12));
     const sun = new THREE.DirectionalLight(0xfff4e6, 0.45); sun.position.set(-20, 40, 30); sc.add(sun);
     Object.assign(uf, { walk: [], blk: [], cams: [], rooms: [], doors: [], ppl: [] });
@@ -11961,7 +11971,7 @@
     // ===== the lobby =====
     ufLogoAt(6.5, -11.85, 6, 6, Math.PI / 2);                   // the big logo on the west wall
     ufWord(14, 2.0, 0, 8.6, 23.8, Math.PI, uf.L.team.toUpperCase());   // (over the way in, read from inside)
-    ufWord(11, 1.0, 0, 7.3, 23.8, Math.PI, 'PERFORMANCE CENTER', null, '#30343c');
+    ufWord(11, 1.0, 0, 7.2, 23.79, Math.PI, 'PERFORMANCE CENTER', null, '#30343c');
     { const rug = ufLogoAt(7, 0, 0.012, 11, 0, -Math.PI / 2); rug.material = rug.material.clone(); rug.material.opacity = 0.9; }
     ufBox(6, 1.1, 1.0, 0, 0.55, 17, uf.c1M); ufBox(6.2, 0.08, 1.2, 0, 1.12, 17, ufM('#f2f2f2', { roughness: 0.2 })); ufBlk(-3.1, 3.1, 16.4, 17.6);
     ufWord(4.2, 0.6, 0, 0.62, 17.52, 0, uf.L.abbr + ' \u00b7 WELCOME', null, uf.ink);
@@ -12057,7 +12067,7 @@
       [47.2, 58.8].forEach(x => { ufBox(0.05, 2.6, 0.05, x, 1.3, -19, uf.metalM); ufBox(0.7, 0.5, 0.2, x, 2.7, -19, ufM('#111')); ufPl(0.6, 0.4, uf.lightM, x, 2.7, -18.89); }); }
     // ===== the kitchen =====
     { const steel = ufM('#c5cad1', { metalness: 0.8, roughness: 0.25 }), stone = ufM('#f1efe9', { roughness: 0.2 }), cab = ufM(uf.cD, { roughness: 0.5 });
-      ufBox(30, 0.9, 0.8, 29, 0.45, 17.4, cab); ufBox(30, 0.06, 0.86, 29, 0.93, 17.4, stone); ufBox(30, 0.9, 0.04, 29, 1.45, 17.98, tileM); ufBox(30, 0.7, 0.4, 29, 2.3, 17.75, cab); ufBlk(14, 44, 16.9, 18);
+      ufBox(30, 0.9, 0.8, 29, 0.45, 17.4, cab); ufBox(30, 0.06, 0.86, 29, 0.93, 17.4, stone); ufBox(30, 0.9, 0.03, 29, 1.45, 17.945, tileM); ufBox(30, 0.7, 0.4, 29, 2.3, 17.75, cab); ufBlk(14, 44, 16.9, 18);
       for (let k = 0; k < 4; k++) { ufBox(1.0, 2.2, 0.8, 45.4, 1.1, 3 + k * 1.1, steel, Math.PI / 2); ufBox(0.04, 1.2, 0.04, 44.95, 1.2, 3 + k * 1.1 + 0.3, uf.darkM); } ufBlk(44.8, 46, 2.4, 7.4);
       [19, 27].forEach(x => { ufBox(5, 0.9, 1.6, x, 0.45, 9, cab); ufBox(5.2, 0.06, 1.8, x, 0.93, 9, stone); ufBlk(x - 2.6, x + 2.6, 8.1, 9.9);
         for (let k = 0; k < 4; k++) { ufChair(x - 1.8 + k * 1.2, 7.6, 0, uf.darkM); }
@@ -12127,6 +12137,52 @@
     uf.pl = schRig(K, { jersey: uf.c1, shorts: uf.c1, shoe: '#f2f2f2', ink: uf.ink }); uf.sc.add(uf.pl.g);
     // the arrow over where to go next
     const mk = uf.mk = new THREE.Group(), cone = uf.cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.5, 4), new THREE.MeshBasicMaterial({ color: 0xf07f24 })); cone.rotation.x = Math.PI; mk.add(cone); sc.add(mk);
+    try { for (let k = 0; k < 4 && ufDeZ(); k++); } catch (e) { /* (the building still stands) */ }
+  }
+  // No flicker: wherever two different surfaces lie in the same plane facing the same way (a sign on a wall, a frame flush
+  // with its glass, a cushion level with the seat), the smaller one is moved: a thin one (a plane, a panel) stands 6 mm off
+  // the other, a solid one is trimmed back 6 mm. Only fixed boxes and planes, never the people.
+  function ufDeZ() {
+    const sc = uf.sc, AX = ['x', 'y', 'z'], E = 0.004, MOV = 0.006; sc.updateMatrixWorld(true);
+    const L = [], V = new THREE.Vector3();
+    sc.children.forEach(top => {
+      if (!top.isMesh) { let body = false; top.traverse(o => { if (o.isMesh && o.geometry.type.indexOf('Sphere') === 0) body = true; }); if (body) return; }   // (people: heads)
+      top.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || !o.geometry) return;
+        const g = o.geometry.type; if (g.indexOf('Box') !== 0 && g.indexOf('Plane') !== 0) return;
+        const e = o.matrixWorld.elements; for (const i of [0, 4, 8]) { const n = Math.hypot(e[i], e[i + 1], e[i + 2]); if (Math.max(Math.abs(e[i]), Math.abs(e[i + 1]), Math.abs(e[i + 2])) < n * 0.999) return; }   // (square to the building only)
+        const b = new THREE.Box3().setFromObject(o), F = [], flat = AX.find(a => b.max[a] - b.min[a] < 0.002);
+        if (flat) { V.set(e[8], e[9], e[10]).normalize(); const s = Math.sign(V[flat]) || 1; F.push({ a: flat, v: b.min[flat], d: s }); if (o.material && o.material.side === THREE.DoubleSide) F.push({ a: flat, v: b.min[flat], d: -s }); }
+        else AX.forEach(a => { F.push({ a, v: b.max[a], d: 1 }); F.push({ a, v: b.min[a], d: -1 }); });
+        L.push({ o, b, F, flat });
+      });
+    });
+    const look = (p, q) => { const A = p.o.material, B = q.o.material; if (A === B) return true; if (!A || !B || A.map || B.map || !A.color || !B.color) return false; return A.color.equals(B.color) && !!A.transparent === !!B.transparent; };
+    const done = new Set(); let moved = 0;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const P = L[i], Q = L[j], A = P.b, B = Q.b;
+      if (A.max.x < B.min.x - E || B.max.x < A.min.x - E || A.max.y < B.min.y - E || B.max.y < A.min.y - E || A.max.z < B.min.z - E || B.max.z < A.min.z - E) continue;
+      if (look(P, Q)) continue;                  // (the same stuff either side: nothing to see)
+      for (const f of P.F) { let hit = null;
+        for (const g of Q.F) { if (g.a !== f.a || g.d !== f.d || Math.abs(g.v - f.v) > E) continue;
+          const o2 = AX.filter(a => a !== f.a), w0 = Math.min(A.max[o2[0]], B.max[o2[0]]) - Math.max(A.min[o2[0]], B.min[o2[0]]), w1 = Math.min(A.max[o2[1]], B.max[o2[1]]) - Math.max(A.min[o2[1]], B.min[o2[1]]);
+          if (w0 > 0.01 && w1 > 0.01) { hit = { a: f.a, d: f.d, o2 }; break; } }
+        if (!hit) continue;
+        const area = X => (X.b.max[hit.o2[0]] - X.b.min[hit.o2[0]]) * (X.b.max[hit.o2[1]] - X.b.min[hit.o2[1]]), S = area(P) <= area(Q) ? P : Q;
+        const key = S.o.uuid + hit.a + hit.d; if (done.has(key)) continue; done.add(key); moved++;
+        const o = S.o, size = S.b.max[hit.a] - S.b.min[hit.a], wp = o.getWorldPosition(new THREE.Vector3());
+        if (S.flat || size < 0.1) wp[hit.a] += hit.d * MOV;                     // (a sign or a panel: stood off)
+        else {                                                                    // (a solid: trimmed back from that face)
+          const e = o.matrixWorld.elements; let li = 0, best = 0;
+          for (let k = 0; k < 3; k++) { const c = Math.abs(e[k * 4 + AX.indexOf(hit.a)]) / (Math.hypot(e[k * 4], e[k * 4 + 1], e[k * 4 + 2]) || 1); if (c > best) { best = c; li = k; } }
+          o.scale.setComponent(li, o.scale.getComponent(li) * (size - MOV) / size); wp[hit.a] -= hit.d * MOV / 2;
+        }
+        o.position.copy(o.parent.worldToLocal(wp)); o.updateMatrixWorld(true); S.b.setFromObject(o);
+        const nf = []; S.F.forEach(q => { if (q.a !== hit.a) nf.push(q); }); if (S.flat) S.F.forEach(q => { if (q.a === hit.a) nf.push({ a: q.a, v: S.b.min[q.a], d: q.d }); }); else { nf.push({ a: hit.a, v: S.b.max[hit.a], d: 1 }); nf.push({ a: hit.a, v: S.b.min[hit.a], d: -1 }); }
+        S.F = nf;
+      }
+    }
+    return moved;
   }
   // ----- walking about -----
   function ufAt(x, z, y) {                       // the floor under (x, z) nearest to height y, if there is one (and nothing in the way)
@@ -12655,11 +12711,40 @@
       const s0 = 76 + Math.floor(Math.random() * 14), s1 = Math.max(50, s0 - d); sg.cgS = [s0, s1];
       F.q = 4; F.clock = QUARTER; half.done = true; F.toQ = 4; F.tos = [2, 2]; F.cpuAt = null; F.tch = {}; game.score = [s0, s1]; game.st = {}; F.pts = {}; F.box = {}; drawScore();
       game.phase = 'dead'; sg.toQ = 0;
-      const tms = game.league, lead = s0 === s1 ? 'ALL TIED' : sgEsc((s0 > s1 ? tms[0] : tms[1]).abbr) + ' UP ' + Math.abs(s0 - s1);
-      const q = $('cgQ'); q.innerHTML = '<div><small>END OF THE 3RD QUARTER</small><div class="cgQs"><i>' + logoSVG(tms[0]) + '</i><b>' + s0 + '</b><em>&ndash;</em><b>' + s1 + '</b><i>' + logoSVG(tms[1]) + '</i></div><h2>4th Quarter</h2><p>' + lead + ' &middot; COACH THOMAS SENDS YOU IN</p></div>';
-      q.hidden = false;
-      setTimeout(() => { if (sg.on && sg.cut === 'cghold') ubaCheckIn(); }, 3400);
+      const tms = game.league, lead = [0, 1].map(k => ubaQ3Box(k, k ? s1 : s0));   // (three quarters of play, player by player, adding up to the score)
+      const cap = $('introCap'); cap.className = 'k0'; $('intro').style.display = 'block'; $('introSkip').style.display = 'none';
+      cap.innerHTML = tipCard('END OF 3RD QUARTER', '4TH QUARTER UP NEXT &middot; COACH THOMAS SENDS YOU IN', tipChip(tms[0]) + '<em>' + s0 + ' &ndash; ' + s1 + '</em>' + tipChip(tms[1]), true)
+        + '<div class="tpLd">' + [0, 1].map(k => lead[k].map(r => '<span style="--c:' + glowCol(tms[k]) + '"><small>' + sgEsc(String(tms[k].abbr)) + '</small>' + sgEsc(r.n) + '<b>' + r.p + ' PTS</b></span>').join('')).join('') + '</div>';
+      $('intro').style.zIndex = '46';                // (over the black)
+      setTimeout(() => { $('intro').style.zIndex = ''; if (sg.on && sg.cut === 'cghold') { $('introCap').innerHTML = ''; $('intro').style.display = 'none'; ubaCheckIn(); } }, 3400);
     }, 700);
+  }
+  // the first three quarters, simulated: team k's points shared out as twos, threes and free throws between the starters and
+  // the four or so off the bench who played (never you: you were sitting), with rebounds, steals, blocks and turnovers to go
+  // with them. Goes in the box score; the game carries on adding to it. Returns the team's top two scorers.
+  function ubaQ3Box(k, S) {
+    const tm = game.league[k], ppl = tm.starters.slice(0, 5).filter(p => !p.me).map(p => ({ p, s5: true })).concat((tm.bench || []).filter(p => !p.me).slice(0, 4).map(p => ({ p, s5: false })));
+    if (!ppl.length) return [];
+    const pos = p => String(p.pos || ''), big = p => /C/.test(pos(p)) ? 2.6 : /F/.test(pos(p)) ? 1.7 : 1, gd = p => /G/.test(pos(p)) ? 1.6 : /C/.test(pos(p)) ? 0.25 : 0.9;
+    ppl.forEach(o => { const r = o.p.r || {}; o.w = Math.max(1.5, typeof r.p === 'number' ? r.p : o.s5 ? 13 : 6) * (o.s5 ? 1 : 0.8); o.b = { fg: 0, fga: 0, tp: 0, tpa: 0, reb: 0, stl: 0, blk: 0, tov: 0 }; o.pts = 0; });
+    const pick = f => { let tot = 0; ppl.forEach(o => { tot += f(o); }); let x = Math.random() * tot; for (const o of ppl) { x -= f(o); if (x <= 0) return o; } return ppl[ppl.length - 1]; };
+    let th = Math.max(0, Math.round(S * 0.11 + gauss() * 1.5)), ft = Math.max(0, Math.round(S * 0.16 + gauss() * 2));
+    while (th * 3 + ft > S) { if (th) th--; else ft--; }
+    if ((S - th * 3 - ft) % 2) ft++;
+    if (th * 3 + ft > S) { th--; ft += 3; if ((S - th * 3 - ft) % 2) ft--; }
+    const tw = Math.max(0, (S - th * 3 - ft) / 2);
+    for (let i = 0; i < th; i++) { const o = pick(o => o.w * gd(o.p)); o.pts += 3; o.b.fg++; o.b.tp++; }
+    for (let i = 0; i < tw; i++) { const o = pick(o => o.w); o.pts += 2; o.b.fg++; }
+    for (let left = ft; left > 0;) { const o = pick(o => o.w), n = Math.min(left, Math.random() < 0.7 ? 2 : 1); o.pts += n; left -= n; }
+    const add = (n, f, key) => { for (let i = 0; i < n; i++) pick(f).b[key]++; };
+    ppl.forEach(o => { o.b.fga = o.b.fg + Math.round(o.b.fg * (0.85 + Math.random() * 0.5)); o.b.tpa = o.b.tp + Math.round(o.b.tp * (1.3 + Math.random() * 0.9) + (gd(o.p) > 1 && Math.random() < 0.5 ? 1 : 0)); o.b.fga = Math.max(o.b.fga, o.b.tpa); });
+    add(Math.round(30 + gauss() * 3), o => (o.s5 ? 1.4 : 1) * big(o.p) * (1 + ((o.p.r || {}).rb || 0) / 6), 'reb');
+    add(Math.round(5 + Math.random() * 3), o => (o.s5 ? 1.3 : 1) * gd(o.p), 'stl');
+    add(Math.round(2 + Math.random() * 3), o => (o.s5 ? 1.3 : 1) * big(o.p) * big(o.p), 'blk');
+    add(Math.round(8 + Math.random() * 4), o => o.w, 'tov');
+    const P_ = F.pts || (F.pts = {}), B = F.box || (F.box = {}), St = game.st || (game.st = {});
+    ppl.forEach(o => { const key = k + o.p.n; if (!o.pts && !o.b.reb && !o.b.fga && !o.s5) return; P_[key] = o.pts; B[key] = o.b; St[key] = { p: o.pts, r: o.b.reb }; });
+    return ppl.slice().sort((a, b) => b.pts - a.pts).slice(0, 2).map(o => ({ n: o.p.n, p: o.pts }));
   }
   function ubaCheckIn() {
     subIn(0, 0, sg.cgMe);
@@ -13160,7 +13245,7 @@
       else ufPl(0.8, 0.15, ufBasic(ufText('YOUR NEXT ONE', 512, 96, '#16171c', '#5a5f69', 40)), px, 0.6, pz, ry);
     });
     // a carpet in the team colour with a gold border, and spotlights
-    ufPl(8, 7, ufM('#e8b53a'), 53, 0.01, 7, 0, -Math.PI / 2); ufPl(7.6, 6.6, uf.c1M, 53, 0.012, 7, 0, -Math.PI / 2);
+    ufPl(8, 7, ufM('#e8b53a'), 53, 0.015, 7, 0, -Math.PI / 2); ufPl(7.6, 6.6, uf.c1M, 53, 0.025, 7, 0, -Math.PI / 2);
     spots.forEach(([x, z]) => ufBox(0.4, 0.06, 0.4, x, UF_UP - 0.04, z, uf.lightM));
     const n = L.length; ufWord(6, 0.6, 53, 3.4, 13.86, Math.PI, n ? n + (n === 1 ? ' TITLE' : ' TITLES') : 'NO TITLES YET', null, '#ffffff');
     void x0; void x1; void z0; void z1;
@@ -14007,6 +14092,7 @@
     const tms = game.league;
     sg.lines = null; sgBubble(null); $('sgChoice').hidden = true; $('sgTap').classList.remove('on');
     for (let t = 0; t < 2; t++) sgFive(t).forEach(c => { c.rig.g.visible = true; sgStill(c); });
+    if (sg.stage === 'uba') try { const g = ubaG(); mascotSet(g.h ? tms : [tms[1], tms[0]]); } catch (e) { /* no mascots: the broadcast still runs */ }   // (the home team's mascot)
     cgBenchRigs();
     sg.shots = [0, 1].map(t => { try { return snapFive(t, hex(tms[t].color, '#f07f24'), glowCol(tms[t])); } catch (e) { return null; } });
     try { sg.meShot = faceShot(sg.cgMe || sg.cgU[0], kitOf(tms, 0, HT), glowCol(tms[0])); } catch (e) { sg.meShot = null; }
@@ -14015,7 +14101,25 @@
     intro.balls.forEach(b => { b.visible = true; });
     for (let t = 0; t < 2; t++) sgFive(t).forEach(c => { c.wu = {}; });
     sg.cut = 'cgbc'; sg.t = 0; sg.bs = -1; sg.camInit = false; sg.cgPan = false; sg.cgOn = false;
-    sgUiMode('bc cg'); $('sgSkip').hidden = false; sgBlack(false, null);
+    if (sg.stage === 'uba') { sgUiMode('nobars'); $('intro').style.display = 'block'; $('introSkip').style.display = 'none'; $('introCap').innerHTML = ''; }   // (the UBA: the Play Now broadcast)
+    else sgUiMode('bc cg');
+    $('sgSkip').hidden = false; sgBlack(false, null);
+  }
+  // the UBA broadcast's cards: Play Now's matchup, both starting lineups, then the tip-off over the home mascot's routine
+  function ubaBcCap(si, vi) {
+    const cap = $('introCap'), tms = game.league, g = ubaG(), H = g.h ? tms[0] : tms[1], A = g.h ? tms[1] : tms[0], P = g.po, ab = tm => sgEsc(String(tm.abbr));
+    cap.className = 'k' + (si === 3 ? 4 : si);
+    if (si === 0) {
+      const top = P ? UBA_RD[P.rd] + (P.rd ? ' &middot; GAME ' + P.n : '') : 'TONIGHT&rsquo;S MATCHUP';
+      const rec = x => { const r = career.uba.st[x.abbr] || [0, 0]; return r[0] + '&ndash;' + r[1]; };
+      const foot = sgEsc(H.team) + ' HOME COURT &middot; ' + (P ? (P.rd ? P.ser : sgEsc(P.ser)) : ab(A) + ' ' + rec(A) + ' &middot; ' + ab(H) + ' ' + rec(H) + ' &middot; GAME ' + (sg.ubaI + 1) + ' OF 82');
+      cap.innerHTML = muHtml(H, A, top, foot, P && P.fin ? TRPH_SVG : '');
+      cap.querySelectorAll('.lg').forEach((el2, i) => { el2.innerHTML = logoSVG(i ? A : H); fitLogo(el2); });
+    } else if (si === 1 || si === 2) {
+      const tm = si === 1 ? vi : 1 - vi;
+      cap.innerHTML = startFive(tms[tm], tm, (tm === 0) === !!g.h ? 'HOME' : 'AWAY', starIdx(tms[tm]));
+      const lg = cap.querySelector('.s5lg'); if (lg) { lg.innerHTML = logoSVG(tms[tm]); fitLogo(lg); }
+    } else cap.innerHTML = tipCard('TIP-OFF', P ? (P.fin ? 'THE UBA FINALS' : UBA_RD[P.rd]) : '1ST QUARTER', tipChip(H) + '<em>VS</em>' + tipChip(A));
   }
   // a gold trophy (the Madness final's plates and banner, the ceremony)
   const TRPH_SVG = '<svg viewBox="0 0 60 72" aria-hidden="true"><defs><linearGradient id="trG" x1="0" x2="1"><stop offset="0" stop-color="#b8861c"/><stop offset=".45" stop-color="#ffe9a8"/><stop offset="1" stop-color="#c8901e"/></linearGradient></defs>'
@@ -14057,10 +14161,19 @@
     intro.t = sg.t + 8; introStep(dt);            // both teams warming up under the broadcast's own shots
     if (MSC.m[0]) MSC.m[0].g.visible = false; if (MSC.m[1]) MSC.m[1].g.visible = false;
     cgBenchPose(t);
-    const vi = (sg.stage === 'uba' ? ubaG().h : career.sched[sg.cgI].home) ? 1 : 0;  // the visitors' five first, then the home five
+    const UBC = sg.stage === 'uba', vi = (UBC ? ubaG().h : career.sched[sg.cgI].home) ? 1 : 0;  // the visitors' five first, then the home five
     if (si !== sg.bs) {
       sg.bs = si; sg.hot = -1; const cap = $('sgCap');
-      cap.innerHTML = si === 0 ? cgTitle() : si === 1 ? cgLineup(vi) : si === 2 ? cgLineup(1 - vi) : cgWatch();
+      if (UBC) { cap.innerHTML = ''; ubaBcCap(si, vi); if (si === 3 && MSC.m[0]) MSC.m[0].t = 0; }
+      else cap.innerHTML = si === 0 ? cgTitle() : si === 1 ? cgLineup(vi) : si === 2 ? cgLineup(1 - vi) : cgWatch();
+    }
+    if (UBC && si === 3) {                       // the home mascot's routine at centre court, the camera pushing round it (as in Play Now)
+      const mh = MSC.m[0];
+      if (mh) { mh.g.visible = true; mh.t = (mh.t || 0) + dt; mh.g.position.set(0, 0, MID); mh.g.rotation.y = 0; mascotPose(mh, mh.t, (t - CG_BC[2]) % 5.5 < 4.2 ? 'dance' : 'hype'); }
+      intro.balls.forEach(b => { b.visible = true; });
+      const th = lerp(-0.7, 0.7, e), Rr = lerp(5.2, 3.6, e);
+      sgCam(dt, Rr * Math.sin(th), lerp(1.3, 1.6, e), MID + Rr * Math.cos(th), 0, 1.3, MID, a < 0.02);
+      arena.cheer = 1.3; return;
     }
     const row = (tm, z, face) => sgFive(tm).slice().sort((p, q) => p.slot - q.slot).forEach((c, i) => {
       sgStill(c); c.x = (i - 2) * 1.3; c.z = z; c.fAng = face; c.swayX = 0.2 * Math.sin(t * 1.1 + i); sgPose(c); });
@@ -14090,11 +14203,12 @@
   function cgToTip() {
     if (sg.cut !== 'cgbc') return;
     sg.cut = 'cghold'; $('sgSkip').hidden = true; sgBlack(true, '');
+    if (sg.stage === 'uba') { $('introCap').innerHTML = ''; $('intro').style.display = 'none'; if (MSC.m[0]) MSC.m[0].g.visible = false; }
     setTimeout(() => {
       if (!sg.on) return;
       intro.sg = false; intro.balls.forEach(b => { b.visible = false; });
       for (let t = 0; t < 2; t++) sgFive(t).forEach(c => { c.wu = null; c.cel = null; c.shot = null; c.jumpY = 0; c.rig.g.visible = true; });
-      $('sgCap').innerHTML = ''; sgUiMode('nobars cg');
+      $('sgCap').innerHTML = ''; sgUiMode(sg.stage === 'uba' ? 'nobars' : 'nobars cg');
       for (const k in keys) keys[k] = false;
       if (sg.stage === 'uba') { if (career.uba.starter) { ubaFullBegin(); return; } }   // (a UBA starter: a real jump ball and the whole game)
       else if (sg.cgI >= 2) { cgG3Begin(); return; }  // (game 3: you start, so it's a real jump ball and the whole game)
